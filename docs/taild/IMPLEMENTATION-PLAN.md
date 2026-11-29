@@ -1,5 +1,16 @@
 # TailD staged execution
 
+## November 29 upstream maintenance
+
+Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
+verified prerequisite releases are TailDNS Windows 1.107.0+71/core
+cf5f64d362688ab4e31d9186abfbd03f7d1edcf3 (Darkaxt/tailscale PR #69: upstream
+net/tsdial refuses userspace-mode dials to Tailscale routes without a netstack
+peer) and Android 1.103.312+71/source 537d094a069197e5f56f65ea306ac0ccbf6bf69c (core pin only).
+No overlay source file or VERSION.txt (1.107.0) changed, so only
+core/module/checksum/overlay-pin constants advance. Compact receipts:
+D:/Projects/TailD-support/maintenance/20261129.
+
 ## November 28 upstream maintenance
 
 Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
