@@ -1,3 +1,14 @@
+## TailD Android 1.103.312.50
+
+- Inherits TailDNS Android 1.103.312+72 with the verified shared core 47e5c10
+  (upstream base 1.107.0), covering TailDNS +69 to +72: captive portal
+  detection now runs asynchronously, once per network or connectivity change,
+  with backoff retries while connectivity stays impaired; updated gVisor
+  netstack and Go modules. The other changes in that span (Windows installer
+  fixes, server/connector-only core code and a userspace-mode dial check that
+  the Android tunnel never uses) do not change the app. No TailD behaviour
+  changes.
+
 ## TailD Android 1.103.312.49
 
 - Inherits TailDNS Android 1.103.312+68 with the verified shared core e0c03b1
