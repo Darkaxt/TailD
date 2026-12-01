@@ -80,6 +80,19 @@ class CorePinConflictTest(unittest.TestCase):
         self.assertIn('tailscale.com v1.2.3-fork', result)
         self.assertNotIn('v1.2.4-upstream', result)
 
+    def test_upstream_requirement_added_beside_core_pin_is_kept(self):
+        reconcile.validate_paths({'go.mod'})
+        text = ('require (\n<<<<<<< HEAD\n\ttailscale.com v1.2.3-fork\n=======\n'
+                '\tgolang.org/x/net v0.62.0\n\ttailscale.com v1.2.4-upstream\n>>>>>>> upstream\n)\n')
+        self.assertEqual(reconcile.resolve(text, 'go.mod'),
+                         'require (\n\tgolang.org/x/net v0.62.0\n\ttailscale.com v1.2.3-fork\n)\n')
+        for theirs in ('\tgolang.org/x/net v0.62.0\n',
+                       '\tgolang.org/x/net v0.62.0 // indirect\n\ttailscale.com v1.2.4\n',
+                       '\ttailscale.com v1.2.4\n\ttailscale.com v1.2.5\n'):
+            with self.subTest(theirs=theirs), self.assertRaises(ValueError):
+                reconcile.resolve('<<<<<<< HEAD\n\ttailscale.com v1.2.3-fork\n=======\n'
+                                  + theirs + '>>>>>>> upstream\n', 'go.mod')
+
     def test_only_vanilla_core_sums_conflict_is_removed_without_losing_fork_sum(self):
         text = ('github.com/Darkaxt/tailscale v1.2.3 h1:fork=\n<<<<<<< HEAD\n'
                 '=======\ntailscale.com v1.2.4 h1:upstream=\n>>>>>>> upstream\n')

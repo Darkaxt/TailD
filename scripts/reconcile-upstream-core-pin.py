@@ -91,7 +91,8 @@ def resolve_dns(upstream, blobs, companion):
 
 
 def validate_paths(paths):
-    if paths not in ({'go.mod', 'go.sum'}, {'go.mod', 'go.sum', INTERFACE_PATH},
+    # go.sum merges cleanly when upstream changes only requirement lines.
+    if paths not in ({'go.mod'}, {'go.mod', 'go.sum'},{'go.mod', 'go.sum', INTERFACE_PATH},
                      {'go.mod', 'go.sum', *DNS_BLOBS}):
         raise ValueError('Unreviewed merge conflict paths')
 
@@ -139,11 +140,21 @@ def resolve(text, path):
             raise ValueError('Missing conflict terminator')
         pattern = (r'\s*tailscale\.com v\S+\n' if path == 'go.mod'
                    else r'tailscale\.com v\S+ h1:[A-Za-z0-9+/=]+\n')
-        if path == 'go.mod' and (len(ours) != 1 or len(theirs) != 1):
-            raise ValueError('Core requirement conflict changed shape')
+        added = []
+        if path == 'go.mod':
+            # Upstream may add plain requirements beside the core pin (for
+            # example promoting an indirect module to direct). Keep those exact
+            # lines; go mod tidy and the trusted candidate checks validate them.
+            added = [item for item in theirs if not re.fullmatch(pattern, item)]
+            theirs = [item for item in theirs if re.fullmatch(pattern, item)]
+            if len(ours) != 1 or len(theirs) != 1:
+                raise ValueError('Core requirement conflict changed shape')
+            if not all(re.fullmatch(r'\t(?!tailscale\.com )[A-Za-z0-9._~/-]+ v[0-9A-Za-z.+-]+\n', item)
+                       for item in added):
+                raise ValueError('Conflict includes changes outside the owned core pin')
         if not all(re.fullmatch(pattern, item) for item in ours + theirs):
             raise ValueError('Conflict includes changes outside the owned core pin')
-        result.extend(ours)
+        result.extend(added + ours)
     return ''.join(result)
 
 
