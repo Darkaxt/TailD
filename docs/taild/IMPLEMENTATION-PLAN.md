@@ -13,8 +13,11 @@ captive-portal reconfigure trigger) and Android
 pin, androidvmtest tests, UserView selected semantics, x/net direct
 requirement, no-op androidFileOps.Close for the new taildrop.FileOps
 io.Closer). No overlay source file or VERSION.txt (1.107.0) changed, so only
-core/module/checksum/overlay-pin constants advance. Compact receipts:
-D:/Projects/TailD-support/maintenance/20261201.
+core/module/checksum/overlay-pin constants advance.
+Inheritance run 46607749102 verified and promoted merge 981177f. Signer
+closure 81592e116d05eef66cf757bcadca212a40f413de changes the reviewed
+scripts/taild tooling from 93c434d only in core/module/checksum/overlay-pin
+constants. Compact receipts: D:/Projects/TailD-support/maintenance/20261201.
 
 ## November 30 upstream maintenance
 
