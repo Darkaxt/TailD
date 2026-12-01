@@ -1,5 +1,21 @@
 # TailD staged execution
 
+## December 1 upstream maintenance
+
+Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
+verified prerequisite releases are TailDNS Windows 1.107.0+73/core
+1dc94aeb4e53400ac4494a7664a3f2bd1411b0da (Darkaxt/tailscale PR #71: Taildrop
+symlink-escape fix, tlsdial IP server-name verification, per-profile
+exit-node/DNS/subnet policy scope, login errors as connectivity health, LAN
+routes on link change with any exit node; linkChange conflict kept the
+captive-portal reconfigure trigger) and Android
+1.103.312+73/source efa13a33714bc80d2ecf621882b7ee6482fecf19 (PR #75: core
+pin, androidvmtest tests, UserView selected semantics, x/net direct
+requirement, no-op androidFileOps.Close for the new taildrop.FileOps
+io.Closer). No overlay source file or VERSION.txt (1.107.0) changed, so only
+core/module/checksum/overlay-pin constants advance. Compact receipts:
+D:/Projects/TailD-support/maintenance/20261201.
+
 ## November 30 upstream maintenance
 
 Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
