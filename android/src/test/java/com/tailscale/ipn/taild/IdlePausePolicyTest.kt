@@ -43,3 +43,43 @@ class IdlePausePolicyTest {
     assertFalse(isAudioBusy(false, AudioManager.MODE_NORMAL))
   }
 }
+
+class IdlePauseCountdownTest {
+  @Test
+  fun defaultDelayIsFiveMinutes() {
+    assertEquals(5 * 60 * 1000L, IDLE_PAUSE_DELAY_MILLIS)
+  }
+
+  @Test
+  fun firstAlarmAimsEarlySoItsInexactWindowStillEndsByTheDeadline() {
+    val first = idleCheckDelay(0L, IDLE_PAUSE_DELAY_MILLIS)
+    assertTrue(first < IDLE_PAUSE_DELAY_MILLIS)
+    // Android may deliver an inexact alarm up to 75% of its delay late.
+    assertTrue(first + first * 3 / 4 <= IDLE_PAUSE_DELAY_MILLIS)
+  }
+
+  @Test
+  fun countdownConvergesOnTheDeadlineWithinThreeWakeupsEvenWhenAlarmsFireLate() {
+    var elapsed = 0L
+    var wakeups = 0
+    while (true) {
+      val next = idleCheckDelay(elapsed, IDLE_PAUSE_DELAY_MILLIS)
+      if (next == 0L) break
+      elapsed += next + next * 3 / 4 // worst-case late delivery
+      wakeups++
+    }
+    assertTrue("wakeups=$wakeups", wakeups <= 3)
+    assertTrue("elapsed=$elapsed", elapsed >= IDLE_PAUSE_DELAY_MILLIS - IDLE_PAUSE_GRACE_MILLIS)
+    assertTrue("elapsed=$elapsed", elapsed <= IDLE_PAUSE_DELAY_MILLIS + 70_000L)
+  }
+
+  @Test
+  fun decidesImmediatelyOnceTheDelayHasPassed() {
+    assertEquals(0L, idleCheckDelay(IDLE_PAUSE_DELAY_MILLIS, IDLE_PAUSE_DELAY_MILLIS))
+    assertEquals(0L, idleCheckDelay(IDLE_PAUSE_DELAY_MILLIS - 10_000L, IDLE_PAUSE_DELAY_MILLIS))
+    assertEquals(
+        60_000L,
+        idleCheckDelay(IDLE_PAUSE_DELAY_MILLIS - 60_000L, IDLE_PAUSE_DELAY_MILLIS),
+    )
+  }
+}

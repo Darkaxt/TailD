@@ -9,6 +9,49 @@ import org.junit.Test
 
 class NetworkChangeCallbackTest {
   @Test
+  fun briefWifiToCellularFlapIsHeldInsteadOfSwitching() {
+    // Wi-Fi stops being the best candidate: the switch to cellular is deferred.
+    val first = meteredFallbackDelay(true, nextUnmetered = false, holdStartedAt = null, now = 1_000)
+    assertEquals(METERED_FALLBACK_HOLD_MILLIS, first)
+    // Later callbacks during the flap keep counting from the first deferral.
+    assertEquals(
+        METERED_FALLBACK_HOLD_MILLIS - 4_000,
+        meteredFallbackDelay(true, false, holdStartedAt = 1_000, now = 5_000),
+    )
+  }
+
+  @Test
+  fun persistentWifiLossFallsBackToCellularAfterTheHold() {
+    assertEquals(
+        0L,
+        meteredFallbackDelay(
+            true,
+            false,
+            holdStartedAt = 1_000,
+            now = 1_000 + METERED_FALLBACK_HOLD_MILLIS,
+        ),
+    )
+  }
+
+  @Test
+  fun switchesToUnmeteredOrAwayFromMeteredImmediately() {
+    // Wi-Fi to another Wi-Fi (or cellular back to Wi-Fi) never waits.
+    assertEquals(
+        0L,
+        meteredFallbackDelay(true, nextUnmetered = true, holdStartedAt = null, now = 0),
+    )
+    assertEquals(
+        0L,
+        meteredFallbackDelay(false, nextUnmetered = true, holdStartedAt = null, now = 0),
+    )
+    // Already on cellular (or no network): nothing to protect.
+    assertEquals(
+        0L,
+        meteredFallbackDelay(false, nextUnmetered = false, holdStartedAt = null, now = 0),
+    )
+  }
+
+  @Test
   fun prefersValidatedNetworkWithDns() {
     val result =
         pickPreferredNetwork(

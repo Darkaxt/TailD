@@ -39,7 +39,29 @@ import com.tailscale.ipn.util.TSLog
  * disconnects the VPN (stopping magicsock keepalives, DERP and control traffic) and reconnects on
  * screen-on or when audio playback starts. Only a connection this feature paused is restored.
  */
-internal const val IDLE_PAUSE_DELAY_MILLIS = 10 * 60 * 1000L
+internal const val IDLE_PAUSE_DELAY_MILLIS = 5 * 60 * 1000L
+
+/** Remaining screen-off time at or below which the check schedules the final alarm directly. */
+internal const val IDLE_PAUSE_FINAL_STEP_MILLIS = 90 * 1000L
+
+/** Remaining screen-off time small enough to decide now instead of scheduling another alarm. */
+internal const val IDLE_PAUSE_GRACE_MILLIS = 15 * 1000L
+
+/**
+ * Delay until the next idle check, or 0 to decide now. Allow-while-idle alarms are inexact: Android
+ * may fire them up to 75% of the requested delay late, so a single 5-minute alarm could land 8.75
+ * minutes after screen-off and miss most short screen-off gaps. Aim early (4/7 of the remaining
+ * time, whose worst case still lands by the deadline), then finish with a short alarm whose own
+ * slack is small, so the pause lands close to [delayMillis] for at most three wakeups.
+ */
+internal fun idleCheckDelay(screenOffForMillis: Long, delayMillis: Long): Long {
+  val remaining = delayMillis - screenOffForMillis
+  return when {
+    remaining <= IDLE_PAUSE_GRACE_MILLIS -> 0L
+    remaining <= IDLE_PAUSE_FINAL_STEP_MILLIS -> remaining
+    else -> remaining * 4 / 7
+  }
+}
 
 internal enum class IdlePauseDecision {
   PAUSE,
@@ -74,6 +96,7 @@ object IdlePause {
   private const val PREFS = "taild.idle-pause"
   private const val KEY_ENABLED = "enabled"
   private const val KEY_PAUSED = "paused"
+  private const val KEY_IDLE_SINCE = "idle-since-elapsed"
   private const val ALARM_REQUEST = 0x7A1D
   internal const val NOTIFICATION_ID = 0x7A1D
   internal const val ACTION_CHECK = "com.tailscale.ipn.taild.IDLE_PAUSE_CHECK"
@@ -118,7 +141,7 @@ object IdlePause {
             when (intent.action) {
               Intent.ACTION_SCREEN_OFF ->
                   if (isEnabled(ctx) && Notifier.state.value == Ipn.State.Running) {
-                    scheduleCheck(ctx, IDLE_PAUSE_DELAY_MILLIS)
+                    startCountdown(ctx)
                   }
               Intent.ACTION_SCREEN_ON -> {
                 cancelCheck(ctx)
@@ -139,6 +162,19 @@ object IdlePause {
           Intent(context, IdlePauseAlarmReceiver::class.java).setAction(ACTION_CHECK),
           PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
       )
+
+  /** Starts (or restarts) the screen-off countdown from now. */
+  internal fun startCountdown(context: Context) {
+    prefs(context).edit().putLong(KEY_IDLE_SINCE, SystemClock.elapsedRealtime()).apply()
+    scheduleCheck(context, idleCheckDelay(0L, IDLE_PAUSE_DELAY_MILLIS))
+  }
+
+  private fun screenOffForMillis(context: Context): Long {
+    val since = prefs(context).getLong(KEY_IDLE_SINCE, 0L)
+    val now = SystemClock.elapsedRealtime()
+    // Unknown or from before a reboot: the countdown has already run its course.
+    return if (since <= 0L || since > now) IDLE_PAUSE_DELAY_MILLIS else now - since
+  }
 
   internal fun scheduleCheck(context: Context, delayMillis: Long) {
     val alarms = context.getSystemService(AlarmManager::class.java) ?: return
@@ -162,6 +198,17 @@ object IdlePause {
 
   internal fun onCheck(context: Context) {
     val power = context.getSystemService(PowerManager::class.java)
+    if (power?.isInteractive == false && isEnabled(context) && !isPaused(context)) {
+      val next = idleCheckDelay(screenOffForMillis(context), IDLE_PAUSE_DELAY_MILLIS)
+      if (next > 0L) {
+        scheduleCheck(context, next)
+        return
+      }
+    }
+    decideAfterCountdown(context, power)
+  }
+
+  private fun decideAfterCountdown(context: Context, power: PowerManager?) {
     val decision =
         decideIdlePause(
             enabled = isEnabled(context),
@@ -181,7 +228,7 @@ object IdlePause {
           } catch (e: Exception) {
             TSLog.e(TAG, "could not start idle pause: $e")
           }
-      IdlePauseDecision.RECHECK_LATER -> scheduleCheck(context, IDLE_PAUSE_DELAY_MILLIS)
+      IdlePauseDecision.RECHECK_LATER -> startCountdown(context)
       IdlePauseDecision.NONE -> Unit
     }
   }

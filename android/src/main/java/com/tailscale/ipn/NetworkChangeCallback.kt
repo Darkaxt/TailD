@@ -7,6 +7,9 @@ import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import com.tailscale.ipn.util.TSLog
 import java.util.concurrent.locks.ReentrantLock
@@ -35,6 +38,36 @@ internal fun <T> pickPreferredNetwork(candidates: List<NetworkCandidate<T>>): T?
       ?: pick(requireValidated = true, requireDNS = false)
       ?: pick(requireValidated = false, requireDNS = true)
       ?: pick(requireValidated = false, requireDNS = false)
+}
+
+/**
+ * How long a non-metered (Wi-Fi) default network is kept after it stops being the best candidate
+ * before TailD falls back to a metered (cellular) one.
+ *
+ * Wi-Fi briefly loses VALIDATED (Android re-evaluates it) or disappears while a Wi-Fi switcher
+ * moves to another access point; the always-validated cellular network then wins
+ * [pickPreferredNetwork] for a few seconds. Switching immediately binds every new socket and the
+ * VPN's underlying network to cellular and makes Go re-STUN, redial DERP and control over it, then
+ * repeats all of that when Wi-Fi returns: each flap wakes the cellular radio for traffic that Wi-Fi
+ * would have carried a moment later. A genuine Wi-Fi loss only delays the fallback by this long.
+ */
+internal const val METERED_FALLBACK_HOLD_MILLIS = 10_000L
+
+/**
+ * Returns how long to keep the current default network before committing a switch, or 0 to switch
+ * now. Only a move away from a non-metered network to a metered one (or none) is held, measured
+ * from [holdStartedAt] (the first time this switch was deferred, or null if it was not).
+ */
+internal fun meteredFallbackDelay(
+    currentUnmetered: Boolean,
+    nextUnmetered: Boolean,
+    holdStartedAt: Long?,
+    now: Long,
+    holdMillis: Long = METERED_FALLBACK_HOLD_MILLIS,
+): Long {
+  if (!currentUnmetered || nextUnmetered) return 0L
+  val start = holdStartedAt ?: now
+  return (start + holdMillis - now).coerceAtLeast(0L)
 }
 
 object NetworkChangeCallback {
@@ -71,6 +104,18 @@ object NetworkChangeCallback {
 
   @Volatile private var underlyingNetworkListener: ((Network?) -> Unit)? = null
 
+  // When a switch from a non-metered to a metered network was first deferred (elapsedRealtime).
+  private var meteredHoldStartedAt: Long? = null
+  private var dnsConfig: DnsConfig? = null
+  private val handler by lazy { Handler(Looper.getMainLooper()) }
+  private val meteredHoldExpired = Runnable {
+    lock.withLock {
+      if (recomputeDefaultNetworkLocked("meteredHoldExpired")) {
+        dnsConfig?.let { maybeUpdateDNSConfig("meteredHoldExpired", it) }
+      }
+    }
+  }
+
   fun setUnderlyingNetworkListener(listener: ((Network?) -> Unit)?) {
     underlyingNetworkListener = listener
   }
@@ -79,6 +124,7 @@ object NetworkChangeCallback {
   // system's network state and update the DNS configuration when interfaces
   // become available or properties of those interfaces change.
   fun monitorDnsChanges(connectivityManager: ConnectivityManager, dns: DnsConfig) {
+    dnsConfig = dns
     val networkConnectivityRequest =
         NetworkRequest.Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
@@ -183,6 +229,30 @@ object NetworkChangeCallback {
     val oldNetwork = cachedDefaultNetwork
     val newNetwork = pickDefaultNetwork()
 
+    if (newNetwork != oldNetwork) {
+      val now = SystemClock.elapsedRealtime()
+      val delay =
+          meteredFallbackDelay(
+              currentUnmetered = oldNetwork != null && isUnmetered(cachedDefaultNetworkInfo),
+              nextUnmetered = newNetwork != null && isUnmetered(activeNetworks[newNetwork]),
+              holdStartedAt = meteredHoldStartedAt,
+              now = now,
+          )
+      if (delay > 0L) {
+        if (meteredHoldStartedAt == null) {
+          meteredHoldStartedAt = now
+          TSLog.d(TAG, "$why: holding $oldNetwork for ${delay}ms before metered $newNetwork")
+        }
+        handler.removeCallbacks(meteredHoldExpired)
+        handler.postDelayed(meteredHoldExpired, delay)
+        return false
+      }
+    }
+    if (meteredHoldStartedAt != null) {
+      meteredHoldStartedAt = null
+      handler.removeCallbacks(meteredHoldExpired)
+    }
+
     cachedDefaultNetwork = newNetwork
 
     val info = if (newNetwork != null) activeNetworks[newNetwork] else null
@@ -205,6 +275,9 @@ object NetworkChangeCallback {
 
     return false
   }
+
+  private fun isUnmetered(info: NetworkInfo?): Boolean =
+      info?.caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
 
   // maybeUpdateDNSConfig will maybe update our DNS configuration based on the
   // current set of active Networks.

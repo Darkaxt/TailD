@@ -10,8 +10,8 @@ import (
 	"net/http"
 	"path/filepath"
 	"runtime/debug"
-	"time"
 
+	"tailscale.com/envknob"
 	"tailscale.com/health"
 	"tailscale.com/logpolicy"
 	"tailscale.com/logtail"
@@ -116,13 +116,24 @@ func (a *App) isClientLoggingEnabled() bool {
 	return isClientLoggingEnabled
 }
 
-// logUploadFlushDelay is how long logtail batches log lines before uploading them.
-const logUploadFlushDelay = 10 * time.Minute
+// remoteLogUploadEnabled reports whether TailD Android uploads logs to
+// log.tailscale.com. It never does: every upload is an HTTPS request that wakes
+// the radio (on cellular it holds the modem in its high-power state for
+// seconds afterwards), and TailD has no use for Tailscale's support log
+// pipeline. This is the libtailscale equivalent of tailscaled's
+// --no-logs-no-support. Logs still reach logcat and the local filch buffer.
+func remoteLogUploadEnabled(userPref bool) bool { return false }
 
-// SetupLogs sets up remote logging.
+// SetupLogs sets up local logging; remote upload is always disabled.
 func (b *backend) setupLogs(logDir string, logID logid.PrivateID, logf logger.Logf, health *health.Tracker, enableUpload bool) {
 	if b.netMon == nil {
 		panic("netMon must be created prior to SetupLogs")
+	}
+	enableUpload = remoteLogUploadEnabled(enableUpload)
+	if !enableUpload {
+		// Also turns off network flow logs and advertises NoLogsNoSupport
+		// in Hostinfo, exactly like tailscaled --no-logs-no-support.
+		envknob.SetNoLogsNoSupport()
 	}
 	transport := logpolicy.NewLogtailTransport(logtail.DefaultHost, b.netMon, health, log.Printf)
 
@@ -135,17 +146,10 @@ func (b *backend) setupLogs(logDir string, logID logid.PrivateID, logf logger.Lo
 		IncludeProcSequence: true,
 		HTTPC:               &http.Client{Transport: transport},
 		CompressLogs:        true,
-		// Start the logger disabled if the user opted out, so not even
-		// the internal "logtail started" banner reaches the server. The
-		// SetClientLoggingEnabled path flips this at runtime.
+		// Start disabled so not even the internal "logtail started"
+		// banner reaches the server.
 		Disabled: !enableUpload,
 	}
-	// Each upload is an HTTPS request that wakes the radio, and on cellular it keeps the
-	// modem in its high-power state for several seconds afterwards. Logs are buffered on
-	// disk (filch) and bug reports flush explicitly via SetLogFlusher, so batch uploads
-	// over a longer window than upstream's 2 minutes.
-	logcfg.FlushDelayFn = func() time.Duration { return logUploadFlushDelay }
-
 	filchOpts := filch.Options{
 		ReplaceStderr: true,
 	}
@@ -158,7 +162,7 @@ func (b *backend) setupLogs(logDir string, logID logid.PrivateID, logf logger.Lo
 
 	b.logger = logtail.NewLogger(logcfg, logf)
 	if !enableUpload {
-		log.Printf("remote log upload disabled by user preference")
+		log.Printf("remote log upload disabled (no-logs-no-support)")
 	}
 
 	log.SetFlags(0)

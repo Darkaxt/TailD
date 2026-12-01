@@ -1,3 +1,24 @@
+## TailD Android 1.103.312.52
+
+Battery release; same shared core as .51 (1dc94ae, TailDNS 1.103.312+73).
+
+- Wi-Fi flaps no longer wake the cellular radio. When Wi-Fi briefly lost
+  validation or a Wi-Fi switcher moved to another access point, the always
+  validated cellular network became TailD's chosen network for a few seconds:
+  new sockets and the VPN's underlying network were bound to it, and Tailscale
+  re-ran STUN, DERP and control traffic over cellular, then again over Wi-Fi.
+  TailD now keeps the Wi-Fi network for up to 10 seconds before falling back
+  to a metered network; switches to Wi-Fi are still immediate, and a real
+  Wi-Fi loss only delays the fallback by those 10 seconds.
+- Remote log upload to log.tailscale.com is disabled entirely (the equivalent
+  of tailscaled `--no-logs-no-support`, which also disables network flow logs).
+  Logs stay local (logcat and the on-device buffer). The legacy "remote
+  logging" setting no longer has any effect.
+- Pause while idle now engages after 5 minutes with the screen off instead of
+  10, and the countdown uses short staged alarms so Android's inexact alarm
+  delivery cannot push the pause several minutes late. Media playback and
+  calls still defer the pause, and the VPN still reconnects on screen-on.
+
 ## TailD Android 1.103.312.51
 
 - Inherits TailDNS Android 1.103.312+73 with the verified shared core 1dc94ae

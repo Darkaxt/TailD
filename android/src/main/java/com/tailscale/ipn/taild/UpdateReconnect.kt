@@ -68,7 +68,7 @@ class UpdateReconnectWorker(appContext: Context, params: WorkerParameters) :
       // idle pause here instead of waiting for the next screen cycle.
       val interactive = app.getSystemService(PowerManager::class.java)?.isInteractive != false
       if (!interactive && IdlePause.isEnabled(app)) {
-        IdlePause.scheduleCheck(app, IDLE_PAUSE_DELAY_MILLIS)
+        IdlePause.startCountdown(app)
       }
     }
     return Result.success()

@@ -118,7 +118,7 @@ func (app *App) NotifyPolicyChanged() {
 
 func (app *App) SetClientLoggingEnabled(enabled bool) {
 	if lg := app.logger.Load(); lg != nil {
-		lg.SetEnabled(enabled)
+		lg.SetEnabled(remoteLogUploadEnabled(enabled))
 	}
 }
 
