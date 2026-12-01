@@ -1,3 +1,13 @@
+## TailD Android 1.103.312.51
+
+- Inherits TailDNS Android 1.103.312+73 with the verified shared core 1dc94ae
+  (upstream base 1.107.0): received Taildrop files are protected against
+  symlink escapes, TLS certificates are verified for IP address server names,
+  login errors are reported as connectivity problems, and LAN routes are
+  updated after network changes whenever an exit node is in use. The account
+  switcher marks the current profile as selected for accessibility services.
+  No TailD behaviour changes.
+
 ## TailD Android 1.103.312.50
 
 - Inherits TailDNS Android 1.103.312+72 with the verified shared core 47e5c10
