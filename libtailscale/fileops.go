@@ -35,6 +35,12 @@ func (ops *androidFileOps) OpenWriter(name string, offset int64, _ os.FileMode) 
 	return wc, uri, nil
 }
 
+// Close implements [io.Closer] for [taildrop.FileOps]. The ShareFileHelper
+// owns the Storage Access Framework state, so there is nothing to release.
+func (ops *androidFileOps) Close() error {
+	return nil
+}
+
 func (ops *androidFileOps) Remove(baseName string) error {
 	uri, err := ops.helper.GetFileURI(baseName)
 	if err != nil {
