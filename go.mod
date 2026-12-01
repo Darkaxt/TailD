@@ -6,7 +6,7 @@ require (
 	github.com/tailscale/wireguard-go v0.0.0-20261121000637-a8c4fbf26d6c
 	golang.org/x/mobile v0.0.0-20240806205939-81131f6468ab
 	golang.org/x/net v0.62.0
-	tailscale.com v1.103.0-pre.0.20261130074114-47e5c1070945
+	tailscale.com v1.103.0-pre.0.20261201074423-1dc94aeb4e53
 )
 
 require (
@@ -93,4 +93,4 @@ require (
 	gvisor.dev/gvisor v0.0.0-20261129202619-2c60c87d5cf0 // indirect
 )
 
-replace tailscale.com => github.com/Darkaxt/tailscale v1.103.0-pre.0.20261130074114-47e5c1070945
+replace tailscale.com => github.com/Darkaxt/tailscale v1.103.0-pre.0.20261201074423-1dc94aeb4e53
