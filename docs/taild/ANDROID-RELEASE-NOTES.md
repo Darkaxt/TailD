@@ -1,3 +1,13 @@
+## TailD Android 1.103.312.53
+
+- Inherits TailDNS Android 1.103.312+74 with the verified shared core c403025
+  (upstream base 1.107.0): DNS keeps both the IPv4 and IPv6 addresses of
+  Tailscale Service VIPs, peer address lookups no longer allocate, and
+  WireGuard is updated (GSO packets that arrive without checksum offsets are
+  segmented). Keeps all .52 battery changes (10 s Wi-Fi hold before metered
+  fallback, no remote log upload, 5-minute idle pause). No TailD behaviour
+  changes.
+
 ## TailD Android 1.103.312.52
 
 Battery release; same shared core as .51 (1dc94ae, TailDNS 1.103.312+73).
