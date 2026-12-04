@@ -1,5 +1,20 @@
 # TailD staged execution
 
+## December 4 upstream maintenance
+
+Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
+verified prerequisite releases are TailDNS Windows 1.107.0+76/core
+468a40f789b1cbd59c0cfd5f108c4bdc0389c19b (Darkaxt/tailscale PR #74: upstream
+5e622e4 with WireGuard session protocol reporting, post-quantum controlhttp
+preference, ML-DSA SSH host keys, wireguard-go 5d2f71d, portmapper metrics and
+Windows captive-portal probes bound to the physical interface; the conflict with
+the fork's captive-detection binding was resolved on upstream's netns helpers,
+keeping IPv6 probe binding) and Android 1.103.312+76/source
+da84b0b5312f45461e30b6b96a0274c9242dcd8e (PR #78: IPv6 peer-ping fallback,
+core pin). No overlay source file or VERSION.txt (1.107.0) changed, so only
+core/module/checksum/overlay-pin constants advance. Compact receipts:
+D:/Projects/TailD-support/maintenance/20261204.
+
 ## December 3 upstream maintenance
 
 Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
