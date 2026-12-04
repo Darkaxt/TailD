@@ -3,10 +3,10 @@ module github.com/tailscale/tailscale-android
 go 1.27.4
 
 require (
-	github.com/tailscale/wireguard-go v0.0.0-20261125191149-d74d4ff62061
+	github.com/tailscale/wireguard-go v0.0.0-20261204003109-5d2f71d36889
 	golang.org/x/mobile v0.0.0-20240806205939-81131f6468ab
 	golang.org/x/net v0.62.0
-	tailscale.com v1.103.0-pre.0.20261203073243-144f3ad9c121
+	tailscale.com v1.103.0-pre.0.20261204074936-468a40f789b1
 )
 
 require (
@@ -93,4 +93,4 @@ require (
 	gvisor.dev/gvisor v0.0.0-20261129202619-2c60c87d5cf0 // indirect
 )
 
-replace tailscale.com => github.com/Darkaxt/tailscale v1.103.0-pre.0.20261203073243-144f3ad9c121
+replace tailscale.com => github.com/Darkaxt/tailscale v1.103.0-pre.0.20261204074936-468a40f789b1
