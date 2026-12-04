@@ -1,3 +1,13 @@
+## TailD Android 1.103.312.55
+
+- Inherits TailDNS Android 1.103.312+76 with the verified shared core 468a40f
+  (upstream base 1.107.0): pinging a peer that has only an IPv6 address now
+  falls back to that address instead of failing, the control connection
+  prefers post-quantum HTTPS, WireGuard is updated, and status updates from
+  the control server are delivered as a single notification. Keeps all .52
+  battery changes (10 s Wi-Fi hold before metered fallback, no remote log
+  upload, 5-minute idle pause). No TailD behaviour changes.
+
 ## TailD Android 1.103.312.54
 
 - Inherits TailDNS Android 1.103.312+75 with the verified shared core 144f3ad
