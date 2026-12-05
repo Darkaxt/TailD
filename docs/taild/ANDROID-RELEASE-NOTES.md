@@ -1,3 +1,14 @@
+## TailD Android 1.103.312.56
+
+- Inherits TailDNS Android 1.103.312+77 with the verified shared core 852c2f1
+  (upstream base 1.107.0): when the app knows none of a peer's addresses it now
+  still asks that peer (at most every few seconds) to start a direct
+  connection instead of staying relayed, DERP connections record whether they
+  used post-quantum TLS, and golang.org/x/crypto is updated. User-installed CA
+  certificates keep applying to DERP servers (now via upstream's own change).
+  Keeps all .52 battery changes (10 s Wi-Fi hold before metered fallback, no
+  remote log upload, 5-minute idle pause). No TailD behaviour changes.
+
 ## TailD Android 1.103.312.55
 
 - Inherits TailDNS Android 1.103.312+76 with the verified shared core 468a40f
