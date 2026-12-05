@@ -300,7 +300,7 @@ jobs:
           cat > "$RUNNER_TEMP/taild-release-notes.md" <<EOF
           Fixes the tray icon silently not opening TailD. A TailD window that was hidden while closing waited without limit for a slow collector, so its launcher never exited and every later tray click was ignored. Closing now waits at most three seconds for the collector before exiting, the tray and launcher restore a hidden live TailD window instead of starting a second one that exited silently, and ignored clicks, launcher exits and desktop startup failures are logged (taildns-ipn log and %LOCALAPPDATA%\TailD\logs\desktop.log).
 
-          Bounds local history size. Seven-day retention alone let a busy host's history reach 10 GB. Background maintenance now also caps the history at 4 GiB: while larger, it raises the retention cutoff in proportion to the excess, deletes the oldest records in small batches and returns freed pages to disk incrementally, always keeping at least the most recent hour. An existing oversized history shrinks over the following minutes without blocking startup, the collector or the window.
+          Removes the 4 GiB local history size cap added in +86. It could delete DNS history within the retention window; history is again kept purely by day-based retention (seven days by default), and nothing is trimmed by size.
 
           Collects DNS history for every authorized Control D device in the existing background collector, including with the GUI closed. The configured main device retains seven days; every other device retains two hours. Fair bounded account rounds and recent-first continuation prevent old catch-up from starving visible queries.
 

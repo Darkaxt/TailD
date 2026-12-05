@@ -72,11 +72,6 @@ Detailed retention defaults to seven days. `--retention-days` explicitly changes
 it; an expiry floor never moves backwards to resurrect expired history. Startup,
 ingest and cleanup enforce it. Deleting an interval/application/source adds minimal
 hashed application/scope suppression, so replay cannot restore those facts.
-The collector's incremental maintenance sweep also caps live history at 4 GiB
-(`history.MAX_HISTORY_BYTES`): while larger, it raises the expiry floor in
-proportion to the excess (targeting 90% of the cap, never the newest hour) and
-removes the oldest facts in the same bounded batches with incremental vacuum.
-Opening a history never purges by size.
 Orphan application records are removed. Stage 5 computes versioned correlations
 and summaries on demand, so no stale derived rows survive deletion or expiry.
 Retention/deletion never changes GlassWire or Control D records.

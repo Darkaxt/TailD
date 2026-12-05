@@ -180,50 +180,6 @@ class HistoryTest(unittest.TestCase):
         next_sweep=self.store.cleanup_batch(limit=10)
         self.assertGreater(history.instant(next_sweep['cutoff']),history.instant(cutoffs[0]))
 
-    def test_size_cap_prunes_oldest_history_incrementally(self):
-        # Regression (2026-12-05): 7-day retention held a 10.5 GB history.
-        self.store.defer_cleanup=True
-        source=self.store._source('traffic','synthetic-host')
-        day=86400*1000000;now=self.store.now
-        rows=[(source,f'r{i}',now-6*day+i*(6*day//2000),None,'example.test',443,1,1,1,json.dumps({'pad':'x'*3000})) for i in range(2000)]
-        with self.store.transaction():
-            self.store.db.executemany('INSERT INTO traffic VALUES(?,?,?,?,?,?,?,?,?,?)',rows)
-        before=self.store.live_bytes();self.store.max_bytes=before//2
-        # Opening an oversized history never purges by size: only the sweep does.
-        self.store.close();self.store=history.History(self.home,now=NOW);self.addCleanup(self.store.close)
-        self.store.max_bytes=before//2;self.store.defer_cleanup=True
-        self.assertEqual(self.store.db.execute('SELECT count(*) FROM traffic').fetchone()[0],2000)
-        batches=0
-        for _ in range(20):
-            while True:
-                result=self.store.cleanup_batch(limit=64);batches+=1
-                self.assertLessEqual(result['changed'],64)
-                self.store.reclaim(pages=100000)
-                if not result['more']:break
-            if self.store.live_bytes()<=self.store.max_bytes:break
-        self.assertLessEqual(self.store.live_bytes(),self.store.max_bytes)
-        self.assertGreater(batches,10,'pruning must be incremental')
-        remaining=[r[0] for r in self.store.db.execute('SELECT time FROM traffic ORDER BY time')]
-        self.assertGreater(len(remaining),500,'size cap must keep the newest data')
-        self.assertEqual(remaining[-1],rows[-1][2])
-        self.assertGreaterEqual(remaining[0],self.store.retention_floor())
-        self.assertLess((self.home/'history.sqlite3').stat().st_size,before)
-        self.assertEqual(self.store.health()['storage_cap_bytes'],before//2)
-        # Below the cap the sweep leaves the day floor alone.
-        floor=self.store.retention_floor()
-        self.assertFalse(self.store.cleanup_batch(limit=64)['more'])
-        self.assertEqual(self.store.retention_floor(),floor)
-
-    def test_size_cap_keeps_the_most_recent_hour(self):
-        self.store.defer_cleanup=True;self.store.max_bytes=1
-        source=self.store._source('traffic','synthetic-host')
-        recent=self.store.now-60*1000000
-        self.store.db.execute('INSERT INTO traffic VALUES(?,?,?,?,?,?,?,?,?,?)',(source,'recent',recent,None,'example.test',443,1,1,1,'{}'))
-        while self.store.cleanup_batch(limit=64)['more']:pass
-        while self.store.cleanup_batch(limit=64)['more']:pass
-        self.assertEqual(self.store.db.execute('SELECT count(*) FROM traffic').fetchone()[0],1)
-        self.assertLessEqual(self.store.retention_floor(),self.store.now-history.SIZE_MINIMUM_KEEP)
-
     def test_live_dns_preserves_duplicates_and_csv_authoritatively_reconciles(self):
         raw=self.dns()['rows'][0]['raw']
         for _ in range(2):self.store.import_live_dns(raw,'local','synthetic',collected=NOW)
