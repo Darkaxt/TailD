@@ -1,5 +1,19 @@
 # TailD staged execution
 
+## December 5 upstream maintenance
+
+Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
+verified prerequisite releases are TailDNS Windows 1.107.0+77/core
+852c2f1d3fc436be95aafe16186d48c7cbdb2fb8 (Darkaxt/tailscale PR #75: upstream
+DERP connect TLS post-quantum metrics, blind CallMeMaybe discovery when no peer
+endpoints are known, jsonformat SSH durations, x/crypto bump, SSH session
+monitor, derper/k8s/serve changes) and Android 1.103.312+77/source
+e36d8b4b72245d460835629428bff5d63d22691b (PR #79: upstream user-installed CA
+certificates for DERP servers; the fork's equivalent ExtraRootCAs line was
+dropped as a duplicate; core pin). No overlay source file or VERSION.txt
+(1.107.0) changed, so only core/module/checksum/overlay-pin constants advance.
+Compact receipts: D:/Projects/TailD-support/maintenance/20261205.
+
 ## December 4 upstream maintenance
 
 Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
