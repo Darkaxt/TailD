@@ -426,13 +426,13 @@ func (a *App) newBackend(dataDir string, appCtx AppContext, store *stateStore,
 		DNS:            vf,
 		ReconfigureVPN: vf.ReconfigureVPN,
 		Dialer:         dialer,
+		ExtraRootCAs:   sys.ExtraRootCAs,
 		SetSubsystem:   sys.Set,
 		NetMon:         b.netMon,
 		HealthTracker:  sys.HealthTracker.Get(),
 		Metrics:        sys.UserMetricsRegistry(),
 		DriveForLocal:  driveimpl.NewFileSystemForLocal(logf),
 		EventBus:       sys.Bus.Get(),
-		ExtraRootCAs:   sys.ExtraRootCAs,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("runBackend: NewUserspaceEngine: %v", err)
