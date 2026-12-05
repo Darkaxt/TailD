@@ -298,6 +298,10 @@ jobs:
           tag="windows-v$version"
           gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" >/dev/null
           cat > "$RUNNER_TEMP/taild-release-notes.md" <<EOF
+          Fixes the tray icon silently not opening TailD. A TailD window that was hidden while closing waited without limit for a slow collector, so its launcher never exited and every later tray click was ignored. Closing now waits at most three seconds for the collector before exiting, the tray and launcher restore a hidden live TailD window instead of starting a second one that exited silently, and ignored clicks, launcher exits and desktop startup failures are logged (taildns-ipn log and %LOCALAPPDATA%\TailD\logs\desktop.log).
+
+          Bounds local history size. Seven-day retention alone let a busy host's history reach 10 GB. Background maintenance now also caps the history at 4 GiB: while larger, it raises the retention cutoff in proportion to the excess, deletes the oldest records in small batches and returns freed pages to disk incrementally, always keeping at least the most recent hour. An existing oversized history shrinks over the following minutes without blocking startup, the collector or the window.
+
           Collects DNS history for every authorized Control D device in the existing background collector, including with the GUI closed. The configured main device retains seven days; every other device retains two hours. Fair bounded account rounds and recent-first continuation prevent old catch-up from starving visible queries.
 
           Recent DNS now sends exact streamed coverage counts instead of an unbounded ingestion-attempt detail dump, keeping populated main-week responses within the IPC contract without deleting observations. Installer-owned core/user launches and continuing background processes use explicit stable working directories rather than retaining the installer's temporary candidate folder.

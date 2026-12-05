@@ -43,14 +43,42 @@ internal static class Program
             var data=Path.GetFullPath(options["--user-data"]);
             var sid=WindowsIdentity.GetCurrent().User!.Value;
             using var mutex=new Mutex(false,"Local\\Darkaxt.TailD.Desktop."+sid+"."+instance,out bool created);
-            if(!created)return;
+            if(!created){DesktopLog.Write("instance "+instance+" already running; existing window owns activation");return;}
+            DesktopLog.Write("window opening for instance "+instance);
             Application.Run(new CollectionWindow(instance,pid,data,options));
+            DesktopLog.Write("window closed for instance "+instance);
         }
-        catch(Exception)
+        catch(Exception error)
         {
+            DesktopLog.Write("startup failed: "+DesktopLog.Describe(error));
             MessageBox.Show("TailD could not open its collection controls. Check the owning-user collector and reopen TailD.",
                 "TailD",MessageBoxButtons.OK,MessageBoxIcon.Warning);
         }
+    }
+}
+
+// Small owner-only diagnostic log; the message box alone left no evidence when
+// the tray could not open TailD. Never record account data or request bodies.
+internal static class DesktopLog
+{
+    private const long Limit=256*1024;
+    private static readonly object Gate=new();
+    public static string Describe(Exception error)=>error.GetType().Name+" 0x"+error.HResult.ToString("x8");
+    public static void Write(string message)
+    {
+        try
+        {
+            lock(Gate)
+            {
+                var directory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TailD","logs");
+                Directory.CreateDirectory(directory);
+                var path=Path.Combine(directory,"desktop.log");
+                var file=new FileInfo(path);
+                if(file.Exists&&file.Length>Limit)File.Move(path,path+".1",true);
+                File.AppendAllText(path,DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")+" pid "+Environment.ProcessId+" "+message+Environment.NewLine);
+            }
+        }
+        catch(Exception){ /* Diagnostics must never affect the window lifecycle. */ }
     }
 }
 
@@ -386,20 +414,33 @@ internal sealed class CollectionWindow : Form
             coverage_incomplete=result.GetProperty("coverage_incomplete").GetBoolean()});
     }
     private Task DrainControls()=>Task.WhenAll(settingsBridge.Drain(),policyBridge.Drain(),recentBridge.Drain());
+    // A slow collector (2026-12-05: 10 GB history) kept the hidden window alive
+    // indefinitely, so the tray ignored every later click. Close is bounded.
+    private static readonly TimeSpan CloseTimeout=TimeSpan.FromSeconds(3);
+    private async Task Detach()
+    {
+        // Retitle first: launchers match the title, so a closing window is
+        // never mistaken for an open one and resurrected.
+        Text="TailD · Closing";
+        async Task Notify(){await DrainControls();await bridge.Request("window-closed",Empty);}
+        try{await Notify().WaitAsync(CloseTimeout);}
+        catch(TimeoutException){DesktopLog.Write("collector did not acknowledge close within "+CloseTimeout.TotalSeconds+" s; exiting");}
+        catch(Exception){ /* Broken pipe: runtime owns terminal/disabled cleanup. */ }
+    }
     private async void ClosingWindow(object? sender,FormClosingEventArgs e)
     {
         if(disposingWindow)return;
         if(closingWindow){e.Cancel=true;return;}
         closingWindow=true;
         e.Cancel=true;Enabled=false;Hide();
-        try{await DrainControls();await bridge.Request("window-closed",Empty);}
-        catch(Exception){ /* Broken pipe: runtime owns terminal/disabled cleanup. */ }
+        await Detach();
         disposingWindow=true;Close();
     }
     private async Task FailAndClose()
     {
         closingWindow=true;
-        try{await DrainControls();await bridge.Request("window-closed",Empty);}catch(Exception){}
+        DesktopLog.Write("window initialization failed; closing");
+        await Detach();
         disposingWindow=true;Close();
     }
     protected override void Dispose(bool disposing)

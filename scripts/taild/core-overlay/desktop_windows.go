@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"fyne.io/systray"
@@ -19,6 +20,9 @@ import (
 )
 
 var desktopLaunching atomic.Bool
+
+// desktopLauncherPID is the running TailD.exe launcher, for diagnostics only.
+var desktopLauncherPID atomic.Uint32
 var desktopUser32 = windows.NewLazySystemDLL("user32.dll")
 var desktopEnum = desktopUser32.NewProc("EnumWindows")
 var desktopText = desktopUser32.NewProc("GetWindowTextW")
@@ -67,7 +71,13 @@ func desktopAction(focus func() (bool, error), launch func() error) {
 		log.Printf("TailD desktop activation: %v", err)
 		return
 	}
-	if found || !desktopLaunching.CompareAndSwap(false, true) {
+	if found {
+		return
+	}
+	if !desktopLaunching.CompareAndSwap(false, true) {
+		// Previously silent: a launcher kept alive by a hidden window made the
+		// tray look dead (2026-12-05).
+		log.Printf("TailD desktop: click ignored, launcher pid %d still running", desktopLauncherPID.Load())
 		return
 	}
 	defer desktopLaunching.Store(false)
@@ -85,15 +95,24 @@ func launchDesktop() error {
 	}
 	command := exec.Command(filepath.Join(filepath.Dir(executable), "TailD", "TailD.exe"))
 	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
-	return command.Run()
+	started := time.Now()
+	if err := command.Start(); err != nil {
+		return err
+	}
+	pid := command.Process.Pid
+	desktopLauncherPID.Store(uint32(pid))
+	defer desktopLauncherPID.Store(0)
+	log.Printf("TailD desktop: launcher pid %d started", pid)
+	err = command.Wait()
+	log.Printf("TailD desktop: launcher pid %d exited with code %d after %s", pid, command.ProcessState.ExitCode(), time.Since(started).Round(time.Millisecond))
+	return err
 }
 
 func findDesktopWindow(window, param uintptr) uintptr {
 	search := (*desktopSearch)(unsafe.Pointer(param))
-	visible, _, _ := desktopVisible.Call(window)
-	if visible == 0 {
-		return 1
-	}
+	// Hidden windows match too: a hidden live shell still holds the instance
+	// mutex, so launching instead would exit silently. A closing shell retitles
+	// itself first and is therefore never resurrected.
 	var title [128]uint16
 	desktopText.Call(window, uintptr(unsafe.Pointer(&title[0])), uintptr(len(title)))
 	if windows.UTF16ToString(title[:]) != "TailD · Network analytics" {
@@ -167,6 +186,9 @@ func activateDesktopWindow(window uintptr, pid uint32) (bool, error) {
 	desktopPID.Call(window, uintptr(unsafe.Pointer(&currentPID)))
 	if currentPID != pid {
 		return false, nil
+	}
+	if visible, _, _ := desktopVisible.Call(window); visible == 0 {
+		desktopShow.Call(window, 5) // SW_SHOW
 	}
 	if minimized, _, _ := desktopIconic.Call(window); minimized != 0 {
 		desktopShow.Call(window, 9)

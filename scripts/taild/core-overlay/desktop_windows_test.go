@@ -3,9 +3,12 @@
 package main
 
 import (
+	"bytes"
 	"errors"
+	"log"
 	"os"
 	"runtime"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"unsafe"
@@ -94,4 +97,81 @@ func TestDesktopActionFocusAndSerializedLaunch(t *testing.T) {
 		t.Fatal("closed launcher prevented a new launch")
 	}
 	desktopAction(func() (bool, error) { return false, errors.New("enumeration denied") }, func() error { t.Error("launched over unknown window state"); return nil })
+}
+
+func TestDesktopHiddenWindowIsShownNotRelaunched(t *testing.T) {
+	// Regression (2026-12-05): a hidden live shell held the instance mutex, so
+	// tray clicks launched a second shell that exited silently.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	class, _ := windows.UTF16PtrFromString("STATIC")
+	title, _ := windows.UTF16PtrFromString("TailD \u00b7 Network analytics")
+	position := int32(-32000)
+	// WS_OVERLAPPEDWINDOW without WS_VISIBLE.
+	window, _, err := desktopUser32.NewProc("CreateWindowExW").Call(0x80,
+		uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)), 0x00cf0000,
+		uintptr(uint32(position)), uintptr(uint32(position)), 100, 40, 0, 0, 0, 0)
+	if window == 0 {
+		t.Fatal(err)
+	}
+	defer desktopUser32.NewProc("DestroyWindow").Call(window)
+	if visible, _, _ := desktopVisible.Call(window); visible != 0 {
+		t.Fatal("fixture unexpectedly visible")
+	}
+	path, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner, err := windows.GetCurrentProcessToken().GetTokenUser()
+	if err != nil {
+		t.Fatal(err)
+	}
+	search := desktopSearch{path: path, owner: owner.User.Sid}
+	desktopEnum.Call(desktopCallback, uintptr(unsafe.Pointer(&search)))
+	runtime.KeepAlive(&search)
+	if search.process != 0 {
+		defer windows.CloseHandle(search.process)
+	}
+	if search.err != nil || search.window != window {
+		t.Fatalf("hidden native window not matched: %v", search.err)
+	}
+	if found, _ := activateDesktopWindow(search.window, search.pid); !found {
+		t.Fatal("hidden window lost")
+	}
+	if visible, _, _ := desktopVisible.Call(window); visible == 0 {
+		t.Fatal("hidden window was not shown")
+	}
+	// A closing shell retitles itself and must not match.
+	closing, _ := windows.UTF16PtrFromString("TailD \u00b7 Closing")
+	desktopUser32.NewProc("SetWindowTextW").Call(window, uintptr(unsafe.Pointer(closing)))
+	search = desktopSearch{path: path, owner: owner.User.Sid}
+	desktopEnum.Call(desktopCallback, uintptr(unsafe.Pointer(&search)))
+	runtime.KeepAlive(&search)
+	if search.process != 0 {
+		windows.CloseHandle(search.process)
+	}
+	if search.window == window {
+		t.Fatal("closing window matched")
+	}
+}
+
+func TestDesktopIgnoredClickIsLogged(t *testing.T) {
+	var output bytes.Buffer
+	log.SetOutput(&output)
+	defer log.SetOutput(os.Stderr)
+	entered, release, completed := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	missing := func() (bool, error) { return false, nil }
+	desktopLauncherPID.Store(4242)
+	defer desktopLauncherPID.Store(0)
+	go func() {
+		desktopAction(missing, func() error { close(entered); <-release; return nil })
+		close(completed)
+	}()
+	<-entered
+	desktopAction(missing, func() error { t.Error("second launch while busy"); return nil })
+	close(release)
+	<-completed
+	if !strings.Contains(output.String(), "click ignored, launcher pid 4242 still running") {
+		t.Fatalf("ignored click not logged: %q", output.String())
+	}
 }

@@ -5,10 +5,39 @@ from ctypes import wintypes
 from pathlib import Path
 import subprocess
 import sys
+import threading
 import time
 
 import history
 import reader
+
+
+# The tray serializes clicks on this launcher's exit; a slow collector must not
+# keep it alive (2026-12-05: a 10 GB history left every tray click ignored).
+CLOSE_TIMEOUT = 3
+COLLECTOR_EXIT_TIMEOUT = 10
+
+
+def detach(instance, worker, *, timeout=CLOSE_TIMEOUT, exit_timeout=COLLECTOR_EXIT_TIMEOUT):
+    """Tell the collector the window closed, bounded; never wait indefinitely."""
+    client=reader.PipeClient(instance)
+    outcome={}
+    def request():
+        try:outcome['detached']=client.request({'op':'window-closed'})
+        except reader.ReaderError:outcome['error']=True
+    thread=threading.Thread(target=request,daemon=True,name='taild-window-closed')
+    thread.start();thread.join(timeout)
+    try:
+        if worker is None:return
+        if 'detached' in outcome and not outcome['detached']['collector_continues']:
+            # A disabled runtime stops by itself; it does not need this launcher.
+            try:worker.wait(exit_timeout)
+            except subprocess.TimeoutExpired:pass
+        elif worker.poll() is not None:worker.wait()
+    finally:
+        # Closing sets the client's stop event, aborting a still-pending request.
+        client.close()
+        thread.join(timeout)
 
 
 def activate_existing(shell, instance):
@@ -24,7 +53,10 @@ def activate_existing(shell, instance):
     found = []
 
     def inspect(window, _):
-        if found or not win32gui.IsWindowVisible(window):
+        # A hidden window of this exact instance is still the live owner (its
+        # mutex blocks a second shell); restore it instead of reporting nothing.
+        # A closing window drops this title first, so it is never resurrected.
+        if found:
             return True
         if win32gui.GetWindowText(window) != 'TailD · Network analytics':
             return True
@@ -59,6 +91,8 @@ def activate_existing(shell, instance):
         window, pid, _ = found[0]
         if win32process.GetWindowThreadProcessId(window)[1] != pid:
             raise reader.ReaderError('unavailable')
+        if not win32gui.IsWindowVisible(window):
+            win32gui.ShowWindow(window, win32con.SW_SHOW)
         if win32gui.IsIconic(window):
             win32gui.ShowWindow(window, win32con.SW_RESTORE)
         win32gui.SetForegroundWindow(window)
@@ -193,15 +227,7 @@ def main(argv=None):
     finally:
         # The native connection owns ordinary closure; launch failure must also
         # release a disabled runtime. Enabled collection remains intentional.
-        client=reader.PipeClient(instance)
-        try:
-            detached=client.request({'op':'window-closed'})
-            if not detached['collector_continues'] and worker is not None:
-                worker.wait()
-        except reader.ReaderError:
-            if worker is not None and worker.poll() is not None:worker.wait()
-        finally:
-            client.close()
+        detach(instance,worker)
 
 
 if __name__=='__main__':

@@ -108,6 +108,74 @@ class DesktopActivationTest(unittest.TestCase):
                     process.Close.assert_called_once()
                 native.GetPropW.assert_called_once_with(12, 'Darkaxt.TailD.Instance.owner-instance')
 
+    def test_hidden_instance_window_is_shown_not_relaunched(self):
+        # Regression (2026-12-05): a hidden live shell held the per-user mutex,
+        # so every tray click launched a second shell that exited silently.
+        shell = Path(__file__).resolve()
+        process = Mock();process.__int__ = Mock(return_value=91)
+        gui = Mock()
+        gui.IsWindowVisible.return_value = False
+        gui.GetWindowText.return_value = 'TailD · Network analytics'
+        gui.IsIconic.return_value = False
+        gui.EnumWindows.side_effect = lambda callback, arg: callback(12, arg)
+        native = Mock();native.GetPropW.return_value = 1
+        def query(_handle, _flags, name, _size):
+            name.value = str(shell);return True
+        native.QueryFullProcessImageNameW.side_effect = query
+        security = Mock();security.GetTokenInformation.return_value = ['sid'];security.ConvertSidToStringSid.return_value = 'owner'
+        api = Mock();api.OpenProcess.return_value = process
+        processes = Mock();processes.GetWindowThreadProcessId.return_value = (1, 43)
+        modules = {'win32api': api, 'win32gui': gui, 'win32process': processes, 'win32security': security,
+            'win32con': SimpleNamespace(TOKEN_QUERY=8, SW_RESTORE=9, SW_SHOW=5)}
+        with patch.dict(sys.modules, modules), \
+             patch.object(desktop.ctypes, 'WinDLL', return_value=native, create=True), \
+             patch.object(desktop.reader, 'current_sid', return_value='owner'):
+            self.assertTrue(desktop.activate_existing(shell, 'owner-instance'))
+        gui.ShowWindow.assert_called_once_with(12, 5)
+        gui.SetForegroundWindow.assert_called_once_with(12)
+        # The closing path renames the window first so it is never resurrected.
+        gui.GetWindowText.return_value = 'TailD · Closing'
+        gui.ShowWindow.reset_mock()
+        with patch.dict(sys.modules, modules), \
+             patch.object(desktop.ctypes, 'WinDLL', return_value=native, create=True), \
+             patch.object(desktop.reader, 'current_sid', return_value='owner'):
+            self.assertFalse(desktop.activate_existing(shell, 'owner-instance'))
+        gui.ShowWindow.assert_not_called()
+
+    def test_launcher_detach_is_bounded_when_collector_is_slow(self):
+        # The tray waits for this launcher's exit; a stalled collector must not
+        # keep it (and every later tray click) blocked.
+        import time
+        stopped=threading.Event()
+        class Slow:
+            def __init__(self,name):pass
+            def request(self,body):
+                stopped.wait(30)
+                raise desktop.reader.ReaderError('stopped')
+            def close(self):stopped.set()
+        worker=Mock();worker.poll.return_value=None
+        with patch.object(desktop.reader,'PipeClient',Slow):
+            started=time.monotonic()
+            desktop.detach('owner-instance',worker,timeout=0.2)
+        self.assertLess(time.monotonic()-started,5)
+        self.assertTrue(stopped.is_set())
+        worker.wait.assert_not_called()
+        # A disabled collector's exit wait is bounded too.
+        class Detached(Slow):
+            def request(self,body):return {'collector_continues':False}
+        worker=Mock();worker.wait.side_effect=desktop.subprocess.TimeoutExpired('collector',0.1)
+        with patch.object(desktop.reader,'PipeClient',Detached):
+            desktop.detach('owner-instance',worker,timeout=1,exit_timeout=0.1)
+        worker.wait.assert_called_once_with(0.1)
+
+    def test_native_close_is_bounded_and_logged(self):
+        source = (Path(__file__).resolve().parents[2] / 'desktop/native/Program.cs').read_text(encoding='utf-8')
+        self.assertIn('CloseTimeout', source)
+        self.assertIn('WaitAsync(CloseTimeout)', source)
+        self.assertIn('Text="TailD · Closing"', source)
+        self.assertIn('DesktopLog.Write(', source)
+        self.assertIn('"desktop.log"', source)
+
     def test_existing_window_returns_before_busy_collector_probe(self):
         shell = Path(__file__).resolve()
         with patch.object(desktop.history, 'private_directory', return_value=shell.parent), \

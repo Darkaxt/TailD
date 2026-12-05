@@ -184,7 +184,20 @@ def compact(directory):
     return {'state':'compacted','bytes_before':before,'bytes_after':path.stat().st_size}
 
 
+# Day retention alone did not bound the file: a busy host held 4.5 M traffic
+# rows (10.5 GB) inside the default 7 days (2026-12-05). The owning collector's
+# incremental maintenance sweep therefore also raises the retention floor while
+# the live database exceeds this cap.
+MAX_HISTORY_BYTES = 4 * 1024**3
+# Prune to 90% of the cap so one sweep does not immediately trigger another.
+SIZE_TARGET = 0.9
+# The size cap never removes the most recent hour of history.
+SIZE_MINIMUM_KEEP = 3600 * 1000000
+
+
 class History:
+    max_bytes = MAX_HISTORY_BYTES
+
     def __init__(self, directory, *, now=None, retention_days=None, defer_cleanup=False):
         package_sqlite.require_runtime()
         self.directory = private_directory(directory)
@@ -334,6 +347,28 @@ class History:
             self.db.execute('UPDATE settings SET expiry_floor=?', (floor,))
         return floor
 
+    def live_bytes(self):
+        """Bytes held by live pages; free pages are reclaimed separately."""
+        pages,free,size=(self.db.execute(f'PRAGMA {name}').fetchone()[0] for name in ('page_count','freelist_count','page_size'))
+        return (pages-free)*size
+
+    def _advance_size_floor(self, floor):
+        """Raise the committed floor in proportion to the excess over the cap.
+
+        Only the incremental maintenance sweep calls this, so an oversized
+        history shrinks in bounded batches and is never purged in one blocking
+        transaction at startup. Each sweep re-measures and converges.
+        """
+        live=self.live_bytes()
+        if live<=self.max_bytes:return floor
+        newest=self.now-SIZE_MINIMUM_KEEP
+        if newest<=floor:return floor
+        excess=1-self.max_bytes*SIZE_TARGET/live
+        raised=min(newest,floor+max(1,int((self.now-floor)*excess)))
+        self._bump()
+        self.db.execute('UPDATE settings SET expiry_floor=?',(raised,))
+        return raised
+
     def advance_retention(self):
         with self.transaction():
             return self._advance_retention()
@@ -360,7 +395,7 @@ class History:
             # keeps trimming the same crossing runs forever under an advancing
             # clock, starving later rows and continuously growing the WAL.
             floor=self._cleanup_floor
-            if floor is None:floor=self._advance_retention()
+            if floor is None:floor=self._advance_size_floor(self._advance_retention())
             for table,clause in (('traffic','time<?'),('dns','time<?'),('runs','end<=?'),
                     ('suppressions','end<=?'),('snapshots','end<=?')):
                 count=self.db.execute(f'DELETE FROM {table} WHERE rowid IN '
@@ -697,5 +732,6 @@ class History:
             sources.append({'id': row[0], 'kind': row[1], 'complete_through': utc(row[2]) if row[2] is not None else None, 'reconciliation_revision': row[3]})
         return {'schema_version': self.db.execute('PRAGMA user_version').fetchone()[0],
                 'retention_days': days, 'expiry_floor': utc(floor), 'storage_bytes': self.path.stat().st_size,
+                'storage_cap_bytes': self.max_bytes,
                 'protection': 'OS ACL only; plaintext SQLite; disk protection remains OS responsibility',
                 'sources': sources}
