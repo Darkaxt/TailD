@@ -1,3 +1,12 @@
+## TailD Android 1.103.312.57
+
+- Inherits TailDNS Android 1.103.312+78 with the verified shared core eaffbeb
+  (upstream base 1.107.0): the control client is reset when the backend shuts
+  down, network-map updates that arrive after the connection closed are
+  ignored, and wireguard-go is updated. Keeps all .52 battery changes (10 s
+  Wi-Fi hold before metered fallback, no remote log upload, 5-minute idle
+  pause). No TailD behaviour changes.
+
 ## TailD Android 1.103.312.56
 
 - Inherits TailDNS Android 1.103.312+77 with the verified shared core 852c2f1
