@@ -1,5 +1,19 @@
 # TailD staged execution
 
+## December 6 upstream maintenance
+
+Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
+verified prerequisite releases are TailDNS Windows 1.107.0+78/core
+eaffbebabfeea07235330e1dcec11afd391f86ab (Darkaxt/tailscale PR #76: upstream
+feature/acme P-384 key rotation, kubestore/acme shared key refresh, ipnlocal
+resets the control client on shutdown, magicsock ignores netmaps on a closed
+Conn, wireguard-go bump, SSH registration moved to feature/condregister, test
+variant recompile check) and Android 1.103.312+78/source
+c832c23ea352e83d6eaa791b80939a3d196ec906 (PR #80: core pin and wireguard-go
+only). No overlay source file or VERSION.txt (1.107.0) changed, so only
+core/module/checksum/overlay-pin constants advance. Compact receipts:
+D:/Projects/TailD-support/maintenance/20261206.
+
 ## December 5 upstream maintenance
 
 Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
