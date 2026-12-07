@@ -6,7 +6,7 @@ require (
 	github.com/tailscale/wireguard-go v0.0.0-20261205212735-fa9c992be7d8
 	golang.org/x/mobile v0.0.0-20240806205939-81131f6468ab
 	golang.org/x/net v0.62.0
-	tailscale.com v1.103.0-pre.0.20261206074229-eaffbebabfee
+	tailscale.com v1.103.0-pre.0.20261207074400-b7d720be3267
 )
 
 require (
@@ -44,7 +44,6 @@ require (
 	github.com/fxamacker/cbor/v2 v2.9.3 // indirect
 	github.com/gaissmai/bart v0.29.0 // indirect
 	github.com/go-json-experiment/json v0.0.0-20260820222146-c27c302e5fc3 // indirect
-	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/go4org/hashtriemap v0.0.0-20260925222741-44e5305f85d9 // indirect
 	github.com/go4org/plan9netshell v0.0.0-20261130214832-f7dfc18b3ab6 // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
@@ -71,8 +70,8 @@ require (
 	github.com/pierrec/lz4/v4 v4.1.26 // indirect
 	github.com/pires/go-proxyproto v0.15.0 // indirect
 	github.com/pkg/sftp v1.13.13 // indirect
-	github.com/safchain/ethtool v0.7.0 // indirect
-	github.com/tailscale/certstore v0.1.1-0.20260409135935-3638fb84b77d // indirect
+	github.com/safchain/ethtool v0.7.1-0.20260714165709-2499f3b4389e // indirect
+	github.com/tailscale/certstore v0.1.1-0.20261206224942-58eb8532eef2 // indirect
 	github.com/tailscale/gliderssh v0.3.4-0.20261026144310-31f7cf365d3a // indirect
 	github.com/tailscale/go-winio v0.0.0-20231025203758-c4f33415bf55 // indirect
 	github.com/tailscale/hujson v0.0.0-20260727124030-b80ff77dac4f // indirect
@@ -101,4 +100,4 @@ require (
 	gvisor.dev/gvisor v0.0.0-20261129202619-2c60c87d5cf0 // indirect
 )
 
-replace tailscale.com => github.com/Darkaxt/tailscale v1.103.0-pre.0.20261206074229-eaffbebabfee
+replace tailscale.com => github.com/Darkaxt/tailscale v1.103.0-pre.0.20261207074400-b7d720be3267
