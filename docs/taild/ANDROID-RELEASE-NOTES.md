@@ -1,3 +1,13 @@
+## TailD Android 1.103.312.58
+
+- Inherits TailDNS Android 1.103.312+80 with the verified shared core 8f2ec87
+  (upstream base 1.107.0), covering +78 to +80: transient errors no longer mark
+  the connection layer as broken, the DNS-over-TCP query timeout is a
+  per-forwarder setting, stale UDP sockets are closed under DERP-only
+  debugging, and module updates. Keeps all .52 battery changes (10 s Wi-Fi
+  hold before metered fallback, no remote log upload, 5-minute idle pause). No
+  TailD behaviour changes.
+
 ## TailD Android 1.103.312.57
 
 - Inherits TailDNS Android 1.103.312+78 with the verified shared core eaffbeb
