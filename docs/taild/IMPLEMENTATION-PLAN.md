@@ -1,5 +1,20 @@
 # TailD staged execution
 
+## December 8 upstream maintenance
+
+Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
+verified prerequisite releases are TailDNS Windows 1.107.0+80/core
+8f2ec87aaba69ff9448af2891d3a585fa9be4022 (Darkaxt/tailscale PR #78: upstream
+magicsock no longer marks itself broken on transient errors, DNS forwarder TCP
+query timeout became a forwarder field, Windows admin required to enable
+Tailscale SSH, conn25 Magic IP ICMP, health, module bumps, k8s/Alpine/OpenBSD
+ssh tests) and Android 1.103.312+80/source
+8bf14c237853c73782ded8d19f30af63599f212a (PR #82: core pin and module bumps;
+upstream's duplicate ExtraRootCAs removal was already applied by the fork). No
+overlay source file or VERSION.txt (1.107.0) changed, so only
+core/module/checksum/overlay-pin constants advance. Compact receipts:
+D:/Projects/TailD-support/maintenance/20261208.
+
 ## December 7 upstream maintenance
 
 Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently

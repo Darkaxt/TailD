@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 
 NAMES=('taildns-installer.exe','taildns-ipn.exe','taildns.exe','taildnsd.exe','tailscale.exe')
-CORE='b7d720be326727c61fff21559865c35fdae8a1a7'
-CORE_MODULE='v1.103.0-pre.0.20261207074400-b7d720be3267'
-CORE_SUM='h1:I0y0RQNiGTf1Ndar+aHrM6Z2wy9+r03H2b7/NLt545g='
+CORE='8f2ec87aaba69ff9448af2891d3a585fa9be4022'
+CORE_MODULE='v1.103.0-pre.0.20261208074107-8f2ec87aaba6'
+CORE_SUM='h1:5F8gd18Q8Shm8KCYWp+cCQFFMoxe2ccNRicrG4DwyHI='
 
 
 def make(package,provenance,subversion):
