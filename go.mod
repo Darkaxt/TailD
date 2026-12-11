@@ -1,12 +1,12 @@
 module github.com/tailscale/tailscale-android
 
-go 1.27.4
+go 1.27.5
 
 require (
-	github.com/tailscale/wireguard-go v0.0.0-20261205212735-fa9c992be7d8
+	github.com/tailscale/wireguard-go v0.0.0-20261209220605-229f3b5847d2
 	golang.org/x/mobile v0.0.0-20240806205939-81131f6468ab
 	golang.org/x/net v0.63.0
-	tailscale.com v1.103.0-pre.0.20261208074107-8f2ec87aaba6
+	tailscale.com v1.103.0-pre.0.20261211074027-a178ec0f9278
 )
 
 require (
@@ -43,7 +43,6 @@ require (
 	github.com/djherbis/times v1.6.0 // indirect
 	github.com/fxamacker/cbor/v2 v2.9.3 // indirect
 	github.com/gaissmai/bart v0.29.0 // indirect
-	github.com/go-json-experiment/json v0.0.0-20260820222146-c27c302e5fc3 // indirect
 	github.com/go4org/hashtriemap v0.0.0-20260925222741-44e5305f85d9 // indirect
 	github.com/go4org/plan9netshell v0.0.0-20261130214832-f7dfc18b3ab6 // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
@@ -100,4 +99,4 @@ require (
 	gvisor.dev/gvisor v0.0.0-20261129202619-2c60c87d5cf0 // indirect
 )
 
-replace tailscale.com => github.com/Darkaxt/tailscale v1.103.0-pre.0.20261208074107-8f2ec87aaba6
+replace tailscale.com => github.com/Darkaxt/tailscale v1.103.0-pre.0.20261211074027-a178ec0f9278
