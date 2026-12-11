@@ -1,5 +1,19 @@
 # TailD staged execution
 
+## December 11 upstream maintenance
+
+Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
+verified prerequisite releases are TailDNS Windows 1.107.0+82/core
+a178ec0f92787f4236cddf5b465494180ced2e75 (Darkaxt/tailscale PR #80: Go
+toolchain 1.27.5, magicsock IPv6 local endpoints and hardened port selection,
+wireguard-go bump, net/pktinfo Windows support, dnscache raceDial fix,
+controlclient login data-race fix, conn25 transit-IP checks, acme, ssh and
+k8s changes; it also carries core +81 / 44cb0a3 which TailD never pinned) and
+Android 1.103.312+81/source 54e8f18e9f39ae029ddbe36347a49fc638ed1f50 (PR #83:
+core pin, Go 1.27.5 and module bumps). No overlay source file or VERSION.txt
+(1.107.0) changed, so only core/module/checksum/overlay-pin constants advance.
+Compact receipts: D:/Projects/TailD-support/maintenance/20261211.
+
 ## December 8 upstream maintenance
 
 Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
