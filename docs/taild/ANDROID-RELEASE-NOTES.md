@@ -1,3 +1,14 @@
+## TailD Android 1.103.312.59
+
+- Inherits TailDNS Android 1.103.312+81 with the verified shared core a178ec0
+  (upstream base 1.107.0), covering +80 to +82, built with Go 1.27.5: local
+  IPv6 endpoints are advertised on the matching port, local endpoint port
+  selection is hardened, cached DNS answers are no longer rewritten during
+  dial races, a login data race is fixed, plus tun/netmon/dialer and
+  wireguard-go updates. Keeps all .52 battery changes (10 s Wi-Fi hold before
+  metered fallback, no remote log upload, 5-minute idle pause). No TailD
+  behaviour changes.
+
 ## TailD Android 1.103.312.58
 
 - Inherits TailDNS Android 1.103.312+80 with the verified shared core 8f2ec87
