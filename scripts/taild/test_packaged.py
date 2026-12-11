@@ -75,7 +75,7 @@ class PackagedTest(unittest.TestCase):
         args=packaged.launch_arguments(root,root/'private-data','S-1-5-21-123',cli)
         self.assertEqual(args,['--shell',str(root/'desktop'/'TailD.Desktop.exe'),
             '--history',str(root/'private-data'/'TailD'/'history'),
-            '--reader-instance','glasswire-'+history.digest(['S-1-5-21-123'])[:32]])
+            '--reader-instance','traffic-'+history.digest(['S-1-5-21-123'])[:32]])
         self.assertNotEqual(packaged.reader_instance('S-1-5-21-123'),packaged.reader_instance('S-1-5-21-124'))
 
     def test_unknown_command_cannot_launch_script_or_shell(self):

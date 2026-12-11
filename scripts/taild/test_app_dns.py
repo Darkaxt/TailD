@@ -123,7 +123,7 @@ class AppDnsTest(unittest.TestCase):
         self.assertEqual(first['sequence'],128)
         self.assertEqual(first['latest_sequence'],300)
         trace.close=lambda:None
-        source=reader.GlassWireSource(owner_sid='owner');source.dns_trace=trace
+        source=reader.TrafficSource(owner_sid='owner');source.dns_trace=trace
         final=source.dispatch({'op':'app-dns','enabled':False,'session':trace.session,'after':128})
         self.assertEqual(final['sequence'],256)
         self.assertIsNotNone(source.dns_trace)
@@ -131,7 +131,7 @@ class AppDnsTest(unittest.TestCase):
         self.assertIsNone(source.dns_trace)
 
     def test_source_rejects_arbitrary_operations_and_missing_owner(self):
-        source=reader.GlassWireSource()
+        source=reader.TrafficSource()
         with self.assertRaises(reader.ReaderError):source.dispatch({'op':'app-dns','enabled':True,'session':None,'after':0})
         with self.assertRaises(reader.ReaderError):source.dispatch({'op':'app-dns','enabled':True,'session':None,'after':0,'provider':'arbitrary'})
 

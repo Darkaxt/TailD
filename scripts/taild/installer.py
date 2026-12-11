@@ -121,7 +121,7 @@ def reader_start(directory,owner):
     try:
         command='"'+str(directory/'TailD.exe')+'" reader-service'
         try:
-            service=win32service.CreateService(manager,SERVICE,'TailD read-only GlassWire reader',
+            service=win32service.CreateService(manager,SERVICE,'TailD read-only traffic reader',
                 win32service.SERVICE_ALL_ACCESS,win32service.SERVICE_WIN32_OWN_PROCESS,
                 win32service.SERVICE_AUTO_START,win32service.SERVICE_ERROR_NORMAL,command,None,0,None,None,None)
         except pywintypes.error as error:
@@ -129,6 +129,9 @@ def reader_start(directory,owner):
             service=win32service.OpenService(manager,SERVICE,win32service.SERVICE_ALL_ACCESS)
             if win32service.QueryServiceConfig(service)[3]!=command:
                 service.Close();raise manifest.PackageError('unexpected-reader-service-identity')
+            # Installations from before the Pathweft switch-over show the old GlassWire name.
+            win32service.ChangeServiceConfig(service,win32service.SERVICE_NO_CHANGE,win32service.SERVICE_NO_CHANGE,
+                win32service.SERVICE_NO_CHANGE,None,None,0,None,None,None,'TailD read-only traffic reader')
         try:
             if win32service.QueryServiceStatusEx(service)['CurrentState']==win32service.SERVICE_STOPPED:
                 win32service.StartService(service,None)

@@ -18,7 +18,7 @@ NAME='TailDReadOnlyReader'
 
 class Service(win32serviceutil.ServiceFramework):
     _svc_name_=NAME
-    _svc_display_name_='TailD read-only GlassWire reader'
+    _svc_display_name_='TailD read-only traffic reader'
     def __init__(self,args):
         super().__init__(args);self.server=None;self.stop_requested=False;self.lifecycle=threading.Lock()
 
@@ -44,7 +44,7 @@ class Service(win32serviceutil.ServiceFramework):
             ready=win32event.CreateEvent(None,True,False,None)
             errors=[]
             with self.lifecycle:
-                self.server=reader.PipeServer(packaged.reader_instance(sid),sid,reader.GlassWireSource(owner_sid=sid),ready_handle=ready)
+                self.server=reader.PipeServer(packaged.reader_instance(sid),sid,reader.TrafficSource(owner_sid=sid),ready_handle=ready)
                 if self.stop_requested:self.server.stop()
             def serve():
                 try:self.server.serve()

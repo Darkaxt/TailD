@@ -53,13 +53,13 @@ class AnalyticsTest(unittest.TestCase):
         self.store=history.History(Path(self.temp.name)/'history',now=END)
         self.addCleanup(self.store.close)
         self.engine=analytics.Analytics(self.store)
-        self.traffic={'source':'glasswire-sqlite-observed-v1','collected_at_utc':END,
+        self.traffic={'source':'pathweft-network-v1','byte_attribution':'application-connection-second','collected_at_utc':END,
                       'generation':{'traffic_database':{'file_id':'1'},'application_database':{'file_id':'2'}},
                       'query_window':{'start_inclusive':START,'end_exclusive':END},'truncated':False,'rows':[]}
         for i,(ip,incoming,outgoing) in enumerate([('198.51.100.2',2**53+9,3),(None,10,5),('198.51.100.3',20,7)]):
             self.traffic['rows'].append({'timestamp_utc':'2026-10-08T10:00:30Z','timestamp_raw':1791453630,
                 'application_id':i,'application_path':None if i==1 else 'synthetic.exe',
-                'destination_ip':ip,'destination_port':443,'protocol_raw':6,'flags_raw':0,
+                'destination_ip':ip,'destination_port':443,'protocol_raw':'tcp','flags_raw':None,
                 'destination_status':'unsupported-address-family' if ip is None else 'observed-ipv4-little-endian',
                 'inbound_bytes':incoming,'outbound_bytes':outgoing,
                 'provenance':{'rowid':i+1,'remote_host_blob_sha256':str(i),'application_blob_sha256':str(i)}})

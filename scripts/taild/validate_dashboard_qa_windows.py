@@ -10,7 +10,7 @@ from validate_desktop_windows import snapshot
 def run(shell,output):
     output.mkdir(parents=True,exist_ok=False);home=output/'history';populate(home)
     store=history.History(home,now=END)
-    store.import_traffic({'source':'glasswire-sqlite-observed-v1','collected_at_utc':END,
+    store.import_traffic({'source':'pathweft-network-v1','collected_at_utc':END,
         'generation':{'traffic_database':{'file_id':'other'},'application_database':{'file_id':'other'}},
         'query_window':{'start_inclusive':START,'end_exclusive':END},'truncated':False,'rows':[]},'other-host')
     analytics.Analytics(store).record_context('other-host',{'source':'taildns-cli-readonly','captured_at_utc':START,

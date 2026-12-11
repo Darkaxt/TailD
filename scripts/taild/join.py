@@ -1,4 +1,4 @@
-"""Local on-demand GlassWire/Control D correlation. No policy or network writes."""
+"""Local on-demand Pathweft/Control D correlation. No policy or network writes."""
 
 import argparse
 import ipaddress
@@ -63,8 +63,11 @@ def correlate(traffic, decisions, context, endpoint, max_age_seconds):
     if type(max_age_seconds) not in (int, float) or not 0 < max_age_seconds < float('inf'):
         raise JoinError('Expected a finite positive analytical correlation age')
     try:
-        if (traffic['source'] != 'glasswire-sqlite-observed-v1'
-                or traffic['byte_attribution'] != 'application-destination-time-bucket'
+        # Pathweft rows are per connection-second; retained GlassWire exports
+        # (time buckets) from before the switch-over still join the same way.
+        if ((traffic['source'], traffic['byte_attribution']) not in (
+                    ('pathweft-network-v1', 'application-connection-second'),
+                    ('glasswire-sqlite-observed-v1', 'application-destination-time-bucket'))
                 or decisions['source'] != 'controld-activity-csv'
                 or context['source'] != 'taildns-cli-readonly' or context['os'] != 'windows'
                 or not context['node_id']

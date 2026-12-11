@@ -131,7 +131,7 @@ begin
   if not Result and not UninstallSilent then
     MsgBox('Close TailD and explicitly stop collection before uninstalling. No connectivity client is removed.', mbError, MB_OK);
   if Result and not UninstallSilent then
-    if MsgBox('Also remove your own local TailD analytics history? GlassWire, Control D, credentials and tailnet nodes are never deleted.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+    if MsgBox('Also remove your own local TailD analytics history? Pathweft, Control D, credentials and tailnet nodes are never deleted.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
       DeleteHistory := True;
 end;
 

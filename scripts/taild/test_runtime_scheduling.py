@@ -3,27 +3,25 @@
 The actual unelevated Windows lifecycle/pipe boundary remains in test_runtime.
 These same concurrency regressions also run on the hosted Linux check job.
 """
-from contextlib import closing
 from types import SimpleNamespace
-import sqlite3
 import threading
 import unittest
 import uuid
 from unittest.mock import patch
 
-import glasswire
+import pathweft
 import reader
 import runtime
-import test_glasswire
+import test_pathweft
 import test_runtime
 
 
 class SchedulingTest(unittest.TestCase):
-    add_row=test_glasswire.GlassWireTest.add_row
-    test_controld_commits_while_glasswire_read_is_held=(
-        test_runtime.RuntimeTest.test_controld_commits_while_glasswire_read_is_held)
-    test_glasswire_commits_while_controld_read_is_held_and_stop_joins_both=(
-        test_runtime.RuntimeTest.test_glasswire_commits_while_controld_read_is_held_and_stop_joins_both)
+    add_row=test_pathweft.PathweftTest.add_row
+    test_controld_commits_while_traffic_read_is_held=(
+        test_runtime.RuntimeTest.test_controld_commits_while_traffic_read_is_held)
+    test_traffic_commits_while_controld_read_is_held_and_stop_joins_both=(
+        test_runtime.RuntimeTest.test_traffic_commits_while_controld_read_is_held_and_stop_joins_both)
 
     def test_caller_queue_still_has_bounded_admission(self):
         with self.collector.condition:
@@ -47,7 +45,7 @@ class SchedulingTest(unittest.TestCase):
                 self.collector.command('configure',{'traffic':True})
                 self.assertTrue(entered.wait(10),'Diagnostic: acquisition not admitted')
                 self.collector.command('pause');release.set();self.collector.close()
-                self.assertEqual(catalogs,[],'Paused acquisition still read the GlassWire catalog')
+                self.assertEqual(catalogs,[],'Paused acquisition still read the traffic catalog')
         finally:release.set()
 
     def test_resume_starts_a_fresh_recent_pass_after_the_inflight_read(self):
@@ -75,20 +73,15 @@ class SchedulingTest(unittest.TestCase):
         inventory.start();self.addCleanup(inventory.stop)
         isolated=patch.object(runtime.live_dns,'Stream',test_runtime.IsolatedLiveStream)
         isolated.start();self.addCleanup(isolated.stop)
-        test_glasswire.GlassWireTest.setUp(self)
-        self.writer.close();(self.root/'stats').mkdir()
-        self.stats=self.stats.replace(self.root/'stats'/self.stats.name)
-        with closing(sqlite3.connect(self.main)) as db:
-            db.execute('CREATE TABLE stats_databases(filename BLOB,timestamp INTEGER,expire_time INTEGER,scale INTEGER)')
-            db.execute('INSERT INTO stats_databases VALUES(?,1791331200,1791504000,1)',(self.stats.name.encode(),))
-            db.commit()
-        self.server=SimpleNamespace(source=reader.GlassWireSource(self.root))
+        test_pathweft.PathweftTest.setUp(self)
+        self.fake.retention_from=test_pathweft.stamp(1791331200)
+        self.server=SimpleNamespace(source=reader.TrafficSource(self.fake))
         server=self.server
         class Source:
             def discover(inner,directory):
                 inner.catalog=server.source.dispatch({'op':'catalog'})
                 return inner.catalog
-            def physical_identity(inner,path):return glasswire.physical_identity(path)
+            def physical_identity(inner,path):return pathweft.physical_identity(path)
             def read_traffic(inner,path,main,left,right,limit):
                 entry=next(item for item in inner.catalog['databases'] if str(item['path'])==str(path))
                 return server.source.dispatch({'op':'traffic','database':entry['reader_id'],

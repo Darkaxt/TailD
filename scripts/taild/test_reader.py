@@ -1,17 +1,14 @@
-"""Native owner-authenticated reader -> real SQLite -> owned history diagnostics."""
-from contextlib import closing
+"""Native owner-authenticated reader -> Pathweft service fixture -> owned history diagnostics."""
 import importlib.util
 import os
 from pathlib import Path
-import sqlite3
 import threading
 import unittest
 import uuid
 
-import glasswire
 import history
 import ingestion
-import test_glasswire
+import test_pathweft
 
 reader = __import__('reader') if importlib.util.find_spec('reader') else None
 START = '2026-10-07T16:36:40Z'
@@ -20,7 +17,7 @@ END = '2026-10-07T16:36:43Z'
 
 @unittest.skipUnless(os.name == 'nt', 'Windows native named-pipe boundary')
 class ReaderTest(unittest.TestCase):
-    add_row = test_glasswire.GlassWireTest.add_row
+    add_row = test_pathweft.PathweftTest.add_row
 
     def test_streamed_batch_does_not_resend_every_panel_in_one_oversized_frame(self):
         from unittest.mock import patch
@@ -47,17 +44,11 @@ class ReaderTest(unittest.TestCase):
         with self.assertRaises(reader.ReaderError):reader.assemble_batch(terminal,[event(0),event(1)],3)
 
     def setUp(self):
-        self.assertIsNotNone(reader, 'Authenticated read-only GlassWire reader is missing')
-        test_glasswire.GlassWireTest.setUp(self)
-        self.writer.close()
-        (self.root/'stats').mkdir()
-        self.stats = self.stats.replace(self.root/'stats'/self.stats.name)
-        with closing(sqlite3.connect(self.main)) as db:
-            db.execute('CREATE TABLE stats_databases(filename BLOB,timestamp INTEGER,expire_time INTEGER,scale INTEGER)')
-            db.execute('INSERT INTO stats_databases VALUES(?,1791331200,1791504000,1)', (self.stats.name.encode(),))
-            db.commit()
+        self.assertIsNotNone(reader, 'Authenticated read-only traffic reader is missing')
+        test_pathweft.PathweftTest.setUp(self)
+        self.fake.retention_from = test_pathweft.stamp(1791331200)
         self.name = 'test-' + uuid.uuid4().hex
-        self.server = reader.PipeServer(self.name, reader.current_sid(), reader.GlassWireSource(self.root))
+        self.server = reader.PipeServer(self.name, reader.current_sid(), reader.TrafficSource(self.fake))
         self.errors = []
         def serve():
             try:
@@ -97,14 +88,14 @@ class ReaderTest(unittest.TestCase):
         invalid = [
             {'op':'shell', 'command':'whoami'},
             {'op':'catalog', 'path':str(self.root)},
-            {'op':'traffic','database':str(self.stats),'start':START,'end':END,'limit':10},
+            {'op':'traffic','database':'pathweft:fine','start':START,'end':END,'limit':10},
             {'op':'traffic','database':'0'*64,'start':START,'end':END,'limit':True},
             {'op':'traffic','database':'0'*64,'start':START,'end':'2026-10-09T00:00:00Z','limit':10},
         ]
         for request in invalid:
             with self.subTest(op=request['op']), self.assertRaises(reader.ReaderError):
                 self.client.request(request)
-        self.assertEqual(self.client.discover()['version'], 'explicit-override-version-unverified')
+        self.assertEqual(self.client.discover()['version'], self.fake.version)
 
     def test_stop_cancels_pending_connect_without_deadline(self):
         self.server.stop()
@@ -117,7 +108,7 @@ class ReaderTest(unittest.TestCase):
             self.client.discover()
 
     def test_collision_cannot_replace_existing_pipe(self):
-        other = reader.PipeServer(self.name, reader.current_sid(), reader.GlassWireSource(self.root))
+        other = reader.PipeServer(self.name, reader.current_sid(), reader.TrafficSource(self.fake))
         try:
             with self.assertRaises(reader.ReaderError):
                 other.serve()

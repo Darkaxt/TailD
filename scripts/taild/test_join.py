@@ -19,8 +19,8 @@ class JoinTest(unittest.TestCase):
         self.context = {'source': 'taildns-cli-readonly', 'node_id': 'synthetic-node',
                         'os': 'windows', 'tailscale_ips': ['100.64.0.1'],
                         'endpoint_binding': {'method': 'active-TailDNS-local-resolver', 'endpoint_id': 'synthetic-device'}}
-        self.traffic = {'source': 'glasswire-sqlite-observed-v1', 'truncated': False,
-                        'byte_attribution': 'application-destination-time-bucket',
+        self.traffic = {'source': 'pathweft-network-v1', 'truncated': False,
+                        'byte_attribution': 'application-connection-second',
                         'query_window': {'start_inclusive':'2026-10-07T16:00:00Z','end_exclusive':'2026-10-07T16:05:00Z'},
                         'rows': [{'timestamp_utc': '2026-10-07T16:01:00Z', 'application_id': 42,
                                   'application_path': r'C:\Synthetic\example.exe',
@@ -45,7 +45,7 @@ class JoinTest(unittest.TestCase):
         self.assertEqual(result['records'][0]['match_status'], 'single-temporal-ip-candidate')
         self.assertFalse(result['deterministic_domain_attribution'])
         self.assertEqual(result['records'][0]['traffic'], self.traffic['rows'][0])
-        self.assertEqual(result['byte_attribution'], 'application-destination-time-bucket')
+        self.assertEqual(result['byte_attribution'], 'application-connection-second')
 
     def test_multiple_domains_keep_one_byte_bucket_and_all_candidates(self):
         second = copy.deepcopy(self.decision)

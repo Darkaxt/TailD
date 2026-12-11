@@ -23,7 +23,7 @@ import analytics
 import controld
 import credentials
 import desktop_api
-import glasswire
+import pathweft
 import history
 import ingestion
 import lifecycle
@@ -1015,7 +1015,7 @@ class Collector:
         except reader.ReaderError as error:
             self.sources[kind] = {'state':error.state}
             if kind=='traffic':self.traffic_available=False
-        except (glasswire.GlassWireError,credentials.CredentialError,history.HistoryError,analytics.QueryError):
+        except (pathweft.PathweftError,credentials.CredentialError,history.HistoryError,analytics.QueryError):
             self.sources[kind] = {'state':'incompatible-or-unavailable'}
             if kind=='traffic':self.traffic_available=False
         except (sqlite3.Error,OSError):

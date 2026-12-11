@@ -27,7 +27,7 @@ export interface State {state:string;sources:Record<string,Source>;settings:Sett
       <div class="grid" *ngIf="state() as current">
         <app-dashboard-widget label="Continuous collection" class="wide collection-strip">
           <div class="row"><div><div class="row-title policy-name"><span class="policy-state-dot" [class.enabled]="enabled()&&current.state!=='paused'" aria-hidden="true"></span>Analytics {{enabled()?(current.state==='paused'?'paused':'enabled'):'disabled'}}</div>
-            <p class="hint">One recording preference selects Control D DNS, GlassWire traffic and Tailscale activity. VPN and DNS settings are independent. Pause stops new reads; an active transaction finishes safely.</p></div>
+            <p class="hint">One recording preference selects Control D DNS, Pathweft traffic and Tailscale activity. VPN and DNS settings are independent. Pause stops new reads; an active transaction finishes safely.</p></div>
             <div class="actions"><button id="collection-preferences" (click)="preferences.emit()">Preferences →</button>
             <button id="pause-resume" class="primary" [disabled]="busy() || !enabled()" (click)="run(current.state==='paused'?'resume':'pause')">
               {{current.state==='paused'?'Resume collection':'Pause collection'}}</button>
@@ -35,7 +35,7 @@ export interface State {state:string;sources:Record<string,Source>;settings:Sett
         </app-dashboard-widget>
         <app-dashboard-widget label="Sources & health">
           <div class="status-table" *ngFor="let source of sourceNames">
-            <div><div class="row-title provider-brand"><taild-brand-mark brand="controld" *ngIf="source==='dns'" /><taild-brand-mark brand="tailscale" *ngIf="source==='context'||source==='activity'" />{{source==='traffic'?'GlassWire':source==='dns'?'Control D':source==='activity'?'Tailscale activity':'TailDNS context'}}</div>
+            <div><div class="row-title provider-brand"><taild-brand-mark brand="controld" *ngIf="source==='dns'" /><taild-brand-mark brand="tailscale" *ngIf="source==='context'||source==='activity'" />{{source==='traffic'?'Pathweft':source==='dns'?'Control D':source==='activity'?'Tailscale activity':'TailDNS context'}}</div>
               <p class="hint" *ngIf="current.sources[source]?.last_success_utc as success">Last read {{success}}</p></div>
             <span class="source-state" [class.warn]="isWarning(current.sources[source]?.state)"><span class="policy-state-dot" [class.enabled]="['collecting','connected'].includes(current.sources[source]?.state||'')" aria-hidden="true"></span><span [attr.id]="source+'-status'">{{current.sources[source]?.state || 'Unavailable'}}</span></span>
           </div><p class="hint">A successful read is not proof of complete history. Coverage accompanies analytics queries.</p>

@@ -10,7 +10,7 @@ The owning-user process runs unelevated and owns its SQLite connection. It start
 with collection disabled unless the same private history contains an explicit
 saved opt-in. Configuration is idempotent and autosaved; no Save button is needed.
 One writer serializes local transactions and a bounded caller command queue.
-Control D and GlassWire acquire independently on separate threads; a held read
+Control D and traffic (Pathweft; GlassWire before 2026-12-11) acquire independently on separate threads; a held read
 of either source cannot prevent the other from reading/committing. Control D has
 first admission when both are due. Source IO never holds a database transaction.
 Only commits and local operations enter the writer; each acquisition has at most
@@ -45,7 +45,7 @@ continuation advances, so interruption can replay but cannot skip committed work
 Actual irreducibly capped seconds remain incomplete. Retry-after is a provider
 boundary and survives process restart; resume/network events cannot bypass it.
 
-GlassWire likewise admits eight recent-window reads then eight retained-history
+Traffic likewise admits eight recent-window reads then eight retained-history
 reads per pass. Every pass starts with the newest two-minute overlap; an atomic
 private `runtime-traffic-progress.json` resumes the captured older horizon.
 Backfill visits newest catalog/day/subdivision first and does not discard pending

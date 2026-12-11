@@ -72,7 +72,7 @@ class Tracker:
             (key,kind,profile,time,time+1,history.packed(data),revision))
 
     def _expire(self,at):
-        # Frequent transfer notifications must not scan GlassWire facts or run
+        # Frequent transfer notifications must not scan traffic facts or run
         # application orphan maintenance. The normal store owns other sources.
         floor=retention_floor(self.store,at)
         self.store.db.execute("DELETE FROM snapshots WHERE kind>='activity-' AND kind<'activity.' AND end<=?",(floor,))

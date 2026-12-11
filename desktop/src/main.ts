@@ -99,7 +99,7 @@ const fields:Record<Kind,string[]>={
       <small>One consistent revision · drill-down available when this view finishes</small></div>
     <p class="source-availability-notice" *ngIf="analyticsPage()&&page()!=='Settings'" role="status">
       {{runtime()?.analytics_enabled?'Analytics recording enabled.':'Recording disabled · retained history remains available.'}}
-      {{!sourceAvailability().traffic?'GlassWire traffic is unavailable and no traffic history is retained.':''}}
+      {{!sourceAvailability().traffic?'Pathweft traffic is unavailable and no traffic history is retained.':''}}
       {{!sourceAvailability().dns?'Control D analytics needs a READ credential and endpoint, or retained DNS history.':''}}
       <button (click)="navigate('Preferences')">Preferences</button><button (click)="navigate('Settings')">Integration setup</button></p>
     <p class="hint" role="status" *ngIf="analyticsPage()&&snapshotWindow()">{{snapshotWindow()}} · refresh before using these panels with the selected scope.</p>
@@ -121,7 +121,7 @@ const fields:Record<Kind,string[]>={
             <button id="dashboard-health" (click)="navigate('Sources & health')">Source health <span aria-hidden="true">→</span></button>
             <button id="dashboard-settings" (click)="navigate('Settings')">Manage collection <span aria-hidden="true">→</span></button></div>
           <taild-ingestion-notice primary="dns" [state]="runtime()" [catalog]="catalog()" [start]="start" [end]="end" />
-          <p class="hint">READ only. GlassWire supplies application bytes; Control D supplies endpoint DNS decisions. Neither proves complete coverage.</p>
+          <p class="hint">READ only. Pathweft supplies application bytes; Control D supplies endpoint DNS decisions. Neither proves complete coverage.</p>
         </app-dashboard-widget>
         <app-dashboard-widget *ngIf="sourceAvailability().dns" label="DNS activity · canonical decisions" brand="controld" id="dashboard-dns-trend" [class.panel-pending]="!displayBatch()?.results?.[7]">
           <p class="hint">Independent account/endpoint scope · select a bin to inspect its decisions.</p>
@@ -216,7 +216,7 @@ const fields:Record<Kind,string[]>={
           <details class="fact-entry" *ngFor="let row of rows();trackBy:trackRow" [attr.data-fact-id]="row.id" [open]="selected()===row.id" (toggle)="rowToggled(row,$event)">
             <summary [attr.id]="'fact-'+row.id" class="fact-row"><span class="fact-identity"><strong [title]="kind==='dns'?row.question:row.application_path">{{kind==='dns'?row.question:processName(row.application_path)}}</strong>
                 <small>{{kind==='dns'?row.endpoint:(row.destination_ip||'Unknown address')+(row.destination_port?':'+row.destination_port:'')}}</small></span>
-              <span><span class="source-label provider-brand"><taild-brand-mark brand="controld" *ngIf="kind==='dns'" />{{kind==='dns'?'Control D':'GlassWire'}}</span><small class="candidate-badge">{{row.correlation_state||row.reason||'Provider event'}}</small></span>
+              <span><span class="source-label provider-brand"><taild-brand-mark brand="controld" *ngIf="kind==='dns'" />{{kind==='dns'?'Control D':'Pathweft'}}</span><small class="candidate-badge">{{row.correlation_state||row.reason||'Provider event'}}</small></span>
               <span>{{utc(row.timestamp)}}<small>{{row.context_state||'Endpoint scope, not physical-host proof'}}</small></span>
               <span>{{kind==='dns'?(row.outcome||'Unknown'):format(row.total_bytes)}}<small>{{kind==='dns'?'Raw action: '+row.action:row.total_bytes+' bytes'}}</small></span></summary>
             <p *ngIf="kind==='dns'">{{dnsReason(row)}}</p><p class="hint" *ngIf="kind==='dns'">Classification: {{dnsCategories(row).join(', ')||'Not supplied'}} · descriptive categories are not the blocking cause.</p>

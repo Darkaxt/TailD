@@ -16,7 +16,7 @@ import reader
 def run(output,cli):
     output.mkdir(parents=True,exist_ok=False)
     sid=reader.current_sid();reader.drop_unused_privileges()
-    source=reader.GlassWireSource(owner_sid=sid)
+    source=reader.TrafficSource(owner_sid=sid)
     server=reader.PipeServer('dns-acceptance-'+uuid.uuid4().hex,sid,source)
     errors=[]
     def serve():

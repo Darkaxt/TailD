@@ -20,7 +20,7 @@ def installation_directory():
 
 
 def reader_instance(sid):
-    return 'glasswire-'+history.digest([sid])[:32]
+    return 'traffic-'+history.digest([sid])[:32]
 
 
 def launch_arguments(directory,local_data,sid,cli):

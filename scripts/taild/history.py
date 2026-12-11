@@ -557,7 +557,7 @@ class History:
         return {'revision': revision, 'state': state, 'source': source}
 
     def record_gap(self, kind, scope, start, end, reason, *, generation=None, endpoint=None):
-        if kind not in ('traffic', 'dns') or reason not in ('source-expired', 'read-failed', 'irreducibly-capped'):
+        if kind not in ('traffic', 'dns') or reason not in ('source-expired', 'read-failed', 'irreducibly-capped', 'source-not-recorded'):
             raise HistoryError('Unsupported source gap')
         a, b = bounds(start, end)
         with self.transaction():

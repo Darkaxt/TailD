@@ -1,7 +1,7 @@
 # On-demand local analytics reader
 
-GlassWire already collects and retains traffic. TailD reads that existing source;
-it does not need another packet collector, firewall engine, service or scheduled
+The Pathweft network monitor already collects and retains traffic. TailD reads that
+existing source; it does not need another packet collector, firewall engine, service or scheduled
 polling loop for this first slice. The implementation is a Python development
 command, **not yet an installed TailD/native GUI feature**. Python 3.12+ suffices;
 only the standard library is used.
@@ -31,24 +31,22 @@ not paths, domains, destinations or credentials.
    `activity_slice()` performs one read with an extra sentinel row to establish
    truncation. An exact-size result is not automatically called truncated.
 
-2. In an elevated terminal, read the matching one-second GlassWire database:
+2. Read the matching Pathweft traffic (no elevation: the Pathweft network service
+   admits the user who installed Pathweft, SYSTEM and Administrators):
 
    ```powershell
-   python -B scripts/taild/glasswire.py --stats-db C:/ProgramData/GlassWire/service-full/stats/glasswire_stats_1sec_DAY_EPOCH.db --start START_UTC --end END_UTC --limit 10000 --output D:/Private/traffic.json
+   python -B scripts/taild/pathweft.py --start START_UTC --end END_UTC --limit 10000 --output D:/Private/traffic.json
    ```
 
-   Substitute an actual observed filename. Database selection is explicit;
-   there is no hidden rotation, multi-scale summation or full-history scan.
-   `--main-db` overrides the primary application DB when necessary. The UTC
-   traffic interval is half-open `[start,end)`; the provider CSV uses its own
-   requested end bound. Neither is an execution deadline.
-
-   SQLite opens with `mode=ro`, `query_only=ON` and read transactions including
-   WAL. No immutable live reads, checkpoint, source copy, permission change or
-   service operation occurs. Schema/binary incompatibility and malformed byte
-   counters terminate the read before export. Observed nullable `threat_level`
-   stays null; it is not converted into a safety verdict. Well-formed unknown
-   address families remain records with an explicit unknown destination.
+   TailD connects to `\.\pipe\Pathweft.Network.v1` only after checking that the
+   pipe's server process is the installed `PathweftNetwork` service binary
+   (`pathweft-netd.exe`), and sends only the read operations `rows_range` and
+   `apps`. The UTC interval is half-open `[start,end)`. Rows are Pathweft's
+   fine tier: one row per second per application and remote address/port, with
+   protocol, interface class and the DNS name the same process resolved, when
+   Pathweft associated one. Pathweft's recorded gaps (service stopped, lost
+   events, sleep, clock change) are returned as `source_gaps`, never as zero
+   traffic. Malformed rows or counters terminate the read before export.
 
 3. Join local files with the actual Windows TailDNS device context:
 
@@ -87,7 +85,7 @@ candidate and ambiguous candidates. No per-domain byte total is fabricated by
 duplicating one bucket across every possible domain. Records and source metadata
 retain truncation, separate snapshots, unknown TTL/cache validity, shared-IP/DNS
 reuse, collection-time rather than historical endpoint binding, and lack of
-individual PID/socket byte attribution. IPv6 GlassWire decoding is not claimed.
+individual PID/socket byte attribution. 
 
 ## Real verification
 

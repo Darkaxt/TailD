@@ -22,7 +22,7 @@ export function describeIngestion(state:State|null,catalog:IngestionCatalog|null
     }
     const aheadOfStoredData=!!start&&(!interval?.end||Date.parse(interval.end)<=Date.parse(start));
     const outsideStoredData=aheadOfStoredData||!!(end&&interval?.start&&Date.parse(interval.start)>=Date.parse(end));
-    return {kind,label:kind==='traffic'?'GlassWire traffic':'Control D DNS',active,activity,
+    return {kind,label:kind==='traffic'?'Pathweft traffic':'Control D DNS',active,activity,
       latest:interval?.latest_observation??null,aheadOfStoredData,outsideStoredData};
   });
   const active=sources.some(s=>s.active);

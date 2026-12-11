@@ -1,4 +1,4 @@
-"""Owner-authenticated Windows pipe for fixed, read-only GlassWire operations.
+"""Owner-authenticated Windows pipe for fixed, read-only traffic and DNS operations.
 
 No provider credentials, arbitrary paths, SQL, process launch, or source writes.
 The installer/service owns elevation; this module never prompts or installs itself.
@@ -10,7 +10,7 @@ import re
 import struct
 import threading
 
-import glasswire
+import pathweft
 import history
 
 if os.name == 'nt':
@@ -29,7 +29,7 @@ RESPONSE_BYTES = 16 * 1024 * 1024
 CLIENT_ACCESS = 0x12019b
 
 
-class ReaderError(glasswire.GlassWireError):
+class ReaderError(pathweft.PathweftError):
     def __init__(self, state='unavailable'):
         self.state = state
         super().__init__('Read-only reader ' + state)
@@ -100,14 +100,20 @@ def pipe_name(name):
     return '\\\\.\\pipe\\Darkaxt.TailD.' + name
 
 
-class GlassWireSource:
-    """The privileged side alone discovers and resolves installed source paths."""
-    def __init__(self, directory=None, *, owner_sid=None):
-        # Explicit directory is for isolated verification. Production CLI does
-        # not accept one; installer-provisioned source selection is not IPC input.
-        self.directory = directory
+class TrafficSource:
+    """The privileged side alone reaches the verified Pathweft network service."""
+    def __init__(self, transport=None, *, owner_sid=None):
+        # An explicit transport is for isolated verification. Production CLI does
+        # not accept one; the installed service binary is verified per request.
+        self.transport = transport
+        self.client = None
         self.owner_sid=owner_sid
         self.dns_trace=None
+
+    def _client(self):
+        if self.client is None:
+            self.client = pathweft.Client(self.transport)
+        return self.client
 
     def after_disconnect(self):
         if self.dns_trace is not None:
@@ -139,14 +145,11 @@ class GlassWireSource:
         return self.dns_trace.read(request['after'] if request['session']==self.dns_trace.session else 0)
 
     def catalog(self):
-        data = glasswire.discover(self.directory)
-        main_identity = glasswire.physical_identity(data['main_database'])
-        if len(data['databases']) > 4096:
-            raise ReaderError('resource-limit')
-        data['main_identity'] = main_identity
+        data = pathweft.discover(self._client())
+        data['main_identity'] = pathweft.physical_identity(data['main_database'])
         for item in data['databases']:
-            item['identity'] = glasswire.physical_identity(item['path']) if item['present'] else None
-            item['reader_id'] = history.digest([item['path'], item['identity'], main_identity])
+            item['identity'] = pathweft.physical_identity(item['path'])
+            item['reader_id'] = history.digest([item['path'], item['identity'], data['main_identity']])
         return data
 
     def dispatch(self, request):
@@ -171,12 +174,8 @@ class GlassWireSource:
         matches = [d for d in catalog['databases'] if d['present'] and d['reader_id'] == request['database']]
         if len(matches) != 1:
             raise ReaderError('source-changed')
-        item = matches[0]
-        result = glasswire.read_traffic(item['path'], catalog['main_database'],
-                                        request['start'], request['end'], request['limit'])
-        if result['generation'] != {'traffic_database':item['identity'],
-                                    'application_database':catalog['main_identity']}:
-            raise ReaderError('source-changed')
+        result = pathweft.read_traffic(matches[0]['path'], catalog['main_database'],
+                                       request['start'], request['end'], request['limit'], client=self._client())
         result['source_version'] = catalog['version']
         return result
 
@@ -374,7 +373,7 @@ class PipeServer:
                             response = {'ok':True, 'data':result}
                         except ReaderError as error:
                             response = {'ok':False, 'state':error.state}
-                        except glasswire.GlassWireError as error:
+                        except pathweft.PathweftError as error:
                             incompatible = str(error).startswith(('Unsupported','Incompatible','Invalid','Missing','Truncated'))
                             response = {'ok':False, 'state':'incompatible' if incompatible else 'source-unavailable'}
                         except OSError:
@@ -491,7 +490,7 @@ def main(argv=None):
         if args.ready_event != 'Local\\Darkaxt.TailD.Ready.'+args.instance:
             parser.error('ready event must be bound to the selected instance')
         ready_handle = win32event.OpenEvent(win32con.EVENT_MODIFY_STATE, False, args.ready_event)
-    server = PipeServer(args.instance, args.owner_sid, GlassWireSource(owner_sid=args.owner_sid), ready_handle=ready_handle)
+    server = PipeServer(args.instance, args.owner_sid, TrafficSource(owner_sid=args.owner_sid), ready_handle=ready_handle)
     try:
         server.serve()
     except KeyboardInterrupt:

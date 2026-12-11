@@ -15,12 +15,12 @@ try:
     import history
 except ModuleNotFoundError:
     history = None
-import glasswire
+import pathweft
 try:
     import ingestion
 except ModuleNotFoundError:
     ingestion = None
-import test_glasswire
+import test_pathweft
 
 START = '2026-10-07T16:36:40Z'
 END = '2026-10-07T16:36:43Z'
@@ -28,11 +28,12 @@ NOW = '2026-10-08T00:00:00Z'
 
 
 class HistoryTest(unittest.TestCase):
-    add_row = test_glasswire.GlassWireTest.add_row
-    read = test_glasswire.GlassWireTest.read
+    add_row = test_pathweft.PathweftTest.add_row
+    read = test_pathweft.PathweftTest.read
+    START, END = START, END
 
     def setUp(self):
-        test_glasswire.GlassWireTest.setUp(self)
+        test_pathweft.PathweftTest.setUp(self)
         self.assertIsNotNone(history, 'Durable Stage 4 history is not implemented')
         self.home = self.root / 'owned-history'
         self.store = history.History(self.home, now=NOW)
@@ -96,7 +97,7 @@ class HistoryTest(unittest.TestCase):
         self.assertEqual(result['rows'][0]['total'],1)
 
     def test_gaps_below_retention_floor_are_not_rewritten(self):
-        # Regression (2026-11-18): an expired GlassWire gap below the floor was
+        # Regression (2026-11-18): an expired traffic-source gap below the floor was
         # rewritten every poll and deleted by the next sweep, forever.
         floor=self.store.db.execute('SELECT expiry_floor FROM settings').fetchone()[0]
         runs=lambda:self.store.db.execute('SELECT count(*) FROM runs').fetchone()[0]
@@ -199,7 +200,7 @@ class HistoryTest(unittest.TestCase):
         before=tuple(self.store.db.execute('SELECT rowid,revision,data FROM traffic').fetchone())
         self.ingest()
         self.assertEqual(tuple(self.store.db.execute('SELECT rowid,revision,data FROM traffic').fetchone()),before)
-        self.writer.execute('UPDATE traffic_stats SET inbound_bytes=12345');self.writer.commit()
+        self.fake.rows[0]['in']=12345
         self.ingest()
         self.assertEqual(self.store.db.execute('SELECT inbound FROM traffic').fetchone()[0],12345)
 
@@ -248,8 +249,7 @@ class HistoryTest(unittest.TestCase):
         self.assertEqual(result['slices_read'],3)
 
     def test_persist_restart_replay_exact_and_filtered(self):
-        self.writer.execute('update traffic_stats set inbound_bytes=?', (2**53+7,))
-        self.writer.commit()
+        self.fake.rows[0]['in']=2**53+7
         self.ingest()
         first = self.query(application_path=r'C:\Synthetic\example.exe')
         self.assertEqual(first['inbound_bytes'], 2**53+7)
@@ -292,8 +292,7 @@ class HistoryTest(unittest.TestCase):
 
     def test_mutation_replaces_not_adds_cumulative_bytes(self):
         self.ingest()
-        self.writer.execute('update traffic_stats set inbound_bytes=135,outbound_bytes=2')
-        self.writer.commit()
+        self.fake.rows[0].update({'in':135,'out':2})
         self.ingest()
         self.assertEqual((self.query()['inbound_bytes'],self.query()['outbound_bytes']), (135,2))
 
@@ -304,8 +303,7 @@ class HistoryTest(unittest.TestCase):
             view.db.execute('BEGIN')
             revision=view.db.execute('SELECT revision FROM settings').fetchone()[0]
             before=[tuple(row) for row in view.db.execute('SELECT identity,inbound,outbound FROM traffic')]
-            self.writer.execute('UPDATE traffic_stats SET inbound_bytes=135')
-            self.writer.commit()
+            self.fake.rows[0]['in']=135
             self.ingest()
             self.assertEqual([tuple(row) for row in view.db.execute('SELECT identity,inbound,outbound FROM traffic')],before)
             self.assertEqual(self.query()['inbound_bytes'],135)
@@ -320,39 +318,6 @@ class HistoryTest(unittest.TestCase):
         self.store=history.History(self.home,now=NOW);self.addCleanup(self.store.close)
         self.assertEqual(self.store.db.execute('PRAGMA journal_mode').fetchone()[0],'wal')
         self.assertEqual(self.query(),before)
-
-    def test_generation_survives_mutation_and_changes_on_replacement(self):
-        before = self.read()['generation']
-        self.add_row(1791391002)
-        self.assertEqual(before, self.read()['generation'])
-        self.writer.close()
-        self.stats.rename(self.root / 'retired.db')
-        self.writer = sqlite3.connect(self.stats)
-        self.addCleanup(self.writer.close)
-        self.writer.execute('CREATE TABLE traffic_stats(timestamp INTEGER,app_id INTEGER,remote_host BLOB,remote_port INTEGER,remote_host_region BLOB,protocol INTEGER,flags INTEGER,inbound_bytes INTEGER,outbound_bytes INTEGER,threat_level INTEGER)')
-        self.add_row(1791391002)
-        self.assertNotEqual(before, self.read()['generation'])
-
-    def test_catalog_selection_rejects_escape_and_ignores_other_scales(self):
-        folder=self.root/'stats'
-        folder.mkdir()
-        self.writer.close()
-        self.stats.rename(folder/self.stats.name)
-        self.stats=folder/self.stats.name
-        self.writer=sqlite3.connect(self.stats)
-        self.addCleanup(self.writer.close)
-        with closing(sqlite3.connect(self.main)) as db:
-            db.execute('CREATE TABLE stats_databases(id INTEGER,filename BLOB,timestamp INTEGER,expire_time INTEGER,scale INTEGER)')
-            db.execute('INSERT INTO stats_databases VALUES(1,?,1791331200,1791504000,1)', (self.stats.name.encode(),))
-            db.execute('INSERT INTO stats_databases VALUES(2,?,1791331200,1791504000,2)',(b'glasswire_stats_30sec_1791331200.db',))
-            db.commit()
-        catalog = glasswire.discover(self.root)
-        self.assertEqual([x['path'] for x in catalog['databases']], [str(self.stats.resolve())])
-        with closing(sqlite3.connect(self.main)) as db:
-            db.execute('UPDATE stats_databases SET filename=? WHERE id=1',(b'../glasswire_stats_1sec_1791331200.db',))
-            db.commit()
-        with self.assertRaises(glasswire.GlassWireError):
-            glasswire.discover(self.root)
 
     def test_identical_dns_multiset_overlap_late_arrival_and_correction(self):
         data = self.dns()
@@ -397,9 +362,8 @@ class HistoryTest(unittest.TestCase):
 
     def test_unknown_schema_keeps_existing_history(self):
         self.ingest()
-        self.writer.execute('alter table traffic_stats rename column inbound_bytes to changed')
-        self.writer.commit()
-        with self.assertRaises(glasswire.GlassWireError):
+        del self.fake.rows[0]['in']  # An unknown service row shape fails closed.
+        with self.assertRaises(pathweft.PathweftError):
             self.ingest()
         self.assertEqual(self.query()['inbound_bytes'], 100)
 
@@ -418,27 +382,6 @@ class HistoryTest(unittest.TestCase):
             history.History(self.root, now=NOW)
         with self.assertRaises(history.HistoryError):
             history.History(Path(__file__).parent / 'forbidden-history', now=NOW)
-
-    def test_rowid_reuse_and_midnight_rotation_preserve_old_facts(self):
-        self.ingest()
-        self.writer.execute('delete from traffic_stats')
-        self.writer.commit()
-        self.add_row(1791391002, incoming=7)
-        self.ingest()
-        self.assertEqual(self.query()['inbound_bytes'], 107)
-        old = self.stats
-        self.stats = self.root / 'glasswire_stats_1sec_1791417600.db'
-        self.writer.close()
-        with closing(sqlite3.connect(old)) as src, closing(sqlite3.connect(self.stats)) as dst:
-            src.backup(dst)  # Synthetic closed fixture only, never a live source copy.
-        self.writer = sqlite3.connect(self.stats)
-        self.addCleanup(self.writer.close)
-        self.writer.execute('delete from traffic_stats')
-        self.writer.commit()
-        self.add_row(1791391002, incoming=9)
-        self.ingest()
-        self.assertEqual(self.query()['inbound_bytes'], 116)
-        self.assertEqual(len(self.store.health()['sources']), 2)
 
     def test_crash_before_and_after_commit_facts_checkpoint_atomic(self):
         data = self.read()
@@ -497,8 +440,7 @@ store.import_traffic(payload['data'],'synthetic-host')
         self.assertTrue(self.store.query('dns',START,'2026-10-07T16:36:46Z')['coverage']['incomplete'])
 
     def test_integer_sum_exceeding_sqlite_int64_is_exact(self):
-        self.writer.execute('update traffic_stats set inbound_bytes=?', (2**63-1,))
-        self.writer.commit()
+        self.fake.rows[0]['in']=2**63-1
         self.add_row(1791391002,incoming=2**63-1)
         self.ingest()
         self.assertEqual(self.query()['inbound_bytes'], 2**64-2)
@@ -655,39 +597,25 @@ store.import_traffic(payload['data'],'synthetic-host')
         with self.assertRaises(history.HistoryError):history.private_directory(self.home)
 
     def test_traffic_ingestion_subdivides_truncated_window(self):
-        folder=self.root/'stats'
-        folder.mkdir()
-        self.writer.close()
-        self.stats.rename(folder/self.stats.name)
-        self.stats=folder/self.stats.name
-        self.writer=sqlite3.connect(self.stats)
-        self.addCleanup(self.writer.close)
-        with closing(sqlite3.connect(self.main)) as db:
-            db.execute('CREATE TABLE stats_databases(id INTEGER,filename BLOB,timestamp INTEGER,expire_time INTEGER,scale INTEGER)')
-            db.execute('INSERT INTO stats_databases VALUES(1,?,1791331200,1791504000,1)',(self.stats.name.encode(),))
-            db.commit()
+        self.fake.retention_from=test_pathweft.stamp(1791331200)
         self.add_row(1791391002,incoming=4)
-        ingestion.traffic_window(self.store,'synthetic-host',START,END,self.root,limit=1)
+        ingestion.traffic_window(self.store,'synthetic-host',START,END,reader=pathweft.LocalSource(self.client),limit=1)
         result=self.query()
         self.assertEqual(result['inbound_bytes'],104)
         self.assertFalse(result['coverage']['incomplete'])
 
     def test_bounded_traffic_backfill_resumes_newest_first_without_skipping(self):
-        folder=self.root/'stats';folder.mkdir();self.writer.close()
-        self.stats=self.stats.replace(folder/self.stats.name)
-        with closing(sqlite3.connect(self.main)) as db:
-            db.execute('CREATE TABLE stats_databases(filename BLOB,timestamp INTEGER,expire_time INTEGER,scale INTEGER)')
-            db.execute('INSERT INTO stats_databases VALUES(?,1791331200,1791504000,1)',(self.stats.name.encode(),))
-            db.commit()
-        from reader import GlassWireSource
-        source=GlassWireSource(self.root)
+        self.fake.retention_from=test_pathweft.stamp(1791331200)
+        from reader import TrafficSource
+        source=TrafficSource(self.fake)
+        client=self.client
         calls=[]
         class Source:
             def discover(inner,directory):return source.catalog()
-            def physical_identity(inner,path):return glasswire.physical_identity(path)
+            def physical_identity(inner,path):return pathweft.physical_identity(path)
             def read_traffic(inner,path,main,left,right,limit):
                 calls.append((left,right))
-                return glasswire.read_traffic(path,main,left,right,limit)
+                return pathweft.read_traffic(path,main,left,right,limit,client=client)
         start='2026-10-06T00:00:00Z';end=NOW
         first=ingestion.traffic_window(self.store,'synthetic-host',start,end,reader=Source(),
             limit=1,max_slices=1,defer_budget=True)
@@ -715,20 +643,21 @@ store.import_traffic(payload['data'],'synthetic-host')
         self.assertEqual(self.store.db.execute('pragma user_version').fetchone()[0],1)
         self.assertEqual(self.store.db.execute('select inbound from traffic').fetchone()[0],100)
 
+    def test_unrecorded_source_period_becomes_a_gap_not_zero_traffic(self):
+        self.fake.retention_from=test_pathweft.stamp(1791331200)
+        self.fake.gaps.append(['2026-10-07T16:36:42Z','2026-10-07T16:36:43Z','service_stopped'])
+        ingestion.traffic_window(self.store,'synthetic-host',START,END,reader=pathweft.LocalSource(self.client))
+        runs=[(history.utc(a),history.utc(b)) for a,b in self.store.db.execute(
+            "SELECT start,end FROM runs WHERE state='source-not-recorded'")]
+        self.assertEqual(runs,[(history.utc(history.instant('2026-10-07T16:36:42Z')),history.utc(history.instant(END)))])
+        self.assertEqual(self.query()['inbound_bytes'],100)
+        self.assertTrue(self.query()['coverage']['incomplete'])
+        self.assertFalse(self.store.query('traffic',START,'2026-10-07T16:36:42Z')['coverage']['incomplete'])
+
     def test_source_retention_gap_does_not_poison_a_later_query(self):
-        folder=self.root/'stats'
-        folder.mkdir()
-        self.writer.close()
-        self.stats.rename(folder/self.stats.name)
-        self.stats=folder/self.stats.name
-        self.writer=sqlite3.connect(self.stats)
-        self.addCleanup(self.writer.close)
-        with closing(sqlite3.connect(self.main)) as db:
-            db.execute('CREATE TABLE stats_databases(id INTEGER,filename BLOB,timestamp INTEGER,expire_time INTEGER,scale INTEGER)')
-            db.execute('INSERT INTO stats_databases VALUES(1,?,1791331200,1791504000,1)',(self.stats.name.encode(),))
-            db.commit()
+        self.fake.retention_from=test_pathweft.stamp(1791331200)
         old='2026-10-06T00:00:00Z'
-        ingestion.traffic_window(self.store,'synthetic-host',old,END,self.root)
+        ingestion.traffic_window(self.store,'synthetic-host',old,END,reader=pathweft.LocalSource(self.client))
         self.assertTrue(self.store.query('traffic',old,END)['coverage']['incomplete'])
         self.assertFalse(self.query()['coverage']['incomplete'])
 

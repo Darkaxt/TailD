@@ -16,7 +16,7 @@ def run(directory, probe, title):
     directory.mkdir(parents=True,exist_ok=False)
     store=history.History(directory/'history');store.close()
     name='principal-'+uuid.uuid4().hex
-    control=reader.PipeServer(name,reader.current_sid(),reader.GlassWireSource())
+    control=reader.PipeServer(name,reader.current_sid(),reader.TrafficSource())
     thread=threading.Thread(target=control.serve,name='TailD different-principal probe pipe')
     thread.start();control.ready.wait()
     vault=credentials.CredentialStore('TailD/test/'+uuid.uuid4().hex)

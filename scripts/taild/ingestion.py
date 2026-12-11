@@ -6,7 +6,7 @@ import sqlite3
 import sys
 
 import controld
-import glasswire
+import pathweft
 import history
 
 
@@ -90,7 +90,7 @@ def traffic_window(store, scope, start, end, directory=None, limit=10000, *, rea
         result={'slice_attempts':0,'interrupted':True}
         if defer_budget:result['pending_windows']=resume_pending
         return result  # No catalog read after pause/stop has been admitted.
-    source = reader or glasswire
+    source = reader or pathweft.LocalSource()
     catalog = source.discover(directory)
     results = []
     a,b = history.bounds(start,end)
@@ -157,6 +157,10 @@ def traffic_window(store, scope, start, end, directory=None, limit=10000, *, rea
             data['source_version'] = catalog['version'];data['catalog_record'] = entry
             generation = data['generation']
             result = commit(lambda: store.import_traffic(data,scope))
+            for gap in data.get('source_gaps',[]):
+                # Periods the Pathweft service did not record stay gaps, never zero traffic.
+                commit(lambda: store.record_gap('traffic',scope,gap['start'],gap['end'],'source-not-recorded',
+                                                generation=generation))
             if progress is not None:progress('committed',left,right)
             results.append(result)
             if result['state'] == 'truncated':
@@ -166,7 +170,7 @@ def traffic_window(store, scope, start, end, directory=None, limit=10000, *, rea
                                     {**item,'start':history.utc(midpoint)}])
                 else:
                     commit(lambda: store.record_gap('traffic',scope,left,right,'irreducibly-capped',generation=generation))
-        except glasswire.GlassWireError:
+        except pathweft.PathweftError:
             commit(lambda: store.record_gap('traffic',scope,left,right,'read-failed',generation=generation))
             raise
     if not catalog['databases']:
@@ -188,8 +192,7 @@ def main(argv=None):
     parser.add_argument('--history',required=True,help='Owned private directory outside the repository')
     parser.add_argument('--retention-days',type=int,help='Explicit retention setting; default seven days')
     commands = parser.add_subparsers(dest='command',required=True)
-    traffic = commands.add_parser('glasswire')
-    traffic.add_argument('--directory',help='Validated source-directory override')
+    traffic = commands.add_parser('pathweft')
     traffic.add_argument('--scope',required=True,help='Explicit host scope, not a guessed endpoint binding')
     traffic.add_argument('--limit',type=int,default=10000)
     dns = commands.add_parser('controld')
@@ -234,8 +237,8 @@ def main(argv=None):
         store = history.History(args.history,retention_days=args.retention_days)
         if getattr(args,'resume',False):
             args.start = store.health()['expiry_floor']
-        if args.command == 'glasswire':
-            summary = traffic_window(store,args.scope,args.start,args.end,args.directory,args.limit)
+        if args.command == 'pathweft':
+            summary = traffic_window(store,args.scope,args.start,args.end,None,args.limit)
         elif args.command == 'controld':
             token = sys.stdin.readline().strip()
             def fetch(start,end):
@@ -267,7 +270,7 @@ def main(argv=None):
             summary = store.health()
         print(json.dumps(summary))
         return 0
-    except (history.HistoryError,glasswire.GlassWireError,controld.ControlDError) as error:
+    except (history.HistoryError,pathweft.PathweftError,controld.ControlDError) as error:
         print(str(error),file=sys.stderr)
         return 1
     except (sqlite3.Error,OSError,ValueError,KeyError,TypeError):

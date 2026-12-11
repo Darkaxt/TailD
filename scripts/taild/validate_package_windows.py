@@ -121,13 +121,13 @@ def acceptance(root,compiler,repo):
         sid=reader.current_sid()
         assert json.loads((app/'installation.json').read_text())['owner_sid']==sid
         # Real LocalSystem service -> SID-authenticated actual pipe -> explicit
-        # unavailable GlassWire source on the clean runner, never fake records.
+        # unavailable Pathweft source on the clean runner, never fake records.
         client=reader.PipeClient(packaged.reader_instance(sid))
         try:
             with_source=False
             try:client.request({'op':'catalog'});with_source=True
             except reader.ReaderError as error:assert error.state=='source-unavailable',error.state
-            assert not with_source,'Clean runner unexpectedly contains GlassWire source'
+            assert not with_source,'Clean runner unexpectedly contains a Pathweft source'
         finally:client.close()
         check('fresh-install-reader-SCM-owner-pipe-source-unavailable')
         local=installer.known_folder(0x1c)/'TailD';history.private_directory(local)

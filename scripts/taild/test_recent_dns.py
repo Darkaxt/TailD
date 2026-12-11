@@ -82,7 +82,7 @@ class RecentDNSTest(unittest.TestCase):
         self.store._source('traffic','unrelated-host')
         coverage=history.History._coverage
         def dns_only(store,kind,*args,**kwargs):
-            if kind=='traffic':raise AssertionError('Recent DNS must not depend on GlassWire history')
+            if kind=='traffic':raise AssertionError('Recent DNS must not depend on traffic history')
             return coverage(store,kind,*args,**kwargs)
         with patch.object(history.History,'_coverage',dns_only):result=self.read()
         self.assertEqual(result['rows'][0]['question'],'independent.invalid')

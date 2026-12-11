@@ -44,7 +44,7 @@ interface AppRead {revision:number;start:string;end:string;apps:Row[];selected:R
    <ng-template #diagnosis>
     <ng-container *ngIf="d.selected as app;else noApp">
      <div class="app-totals"><div><span>IN</span><strong>{{format(app.inbound)}}</strong></div><div><span>OUT</span><strong>{{format(app.outbound)}}</strong></div><div><span>DNS observations</span><strong>{{app.queries}}</strong></div><div><span>Blocked ≈</span><strong>{{app.blocked}}</strong></div></div>
-     <details class="app-hourly"><summary>Hourly traffic · GlassWire observations</summary><svg viewBox="0 0 120 28" role="img" aria-label="Hourly app traffic concentration"><rect *ngFor="let bar of bars(app)" [attr.x]="bar.x" [attr.y]="28-bar.height" width="3" [attr.height]="bar.height" /></svg>
+     <details class="app-hourly"><summary>Hourly traffic · Pathweft observations</summary><svg viewBox="0 0 120 28" role="img" aria-label="Hourly app traffic concentration"><rect *ngFor="let bar of bars(app)" [attr.x]="bar.x" [attr.y]="28-bar.height" width="3" [attr.height]="bar.height" /></svg>
       <div class="table-scroll"><table><thead><tr><th>Hour</th><th>IN</th><th>OUT</th></tr></thead><tbody><tr *ngFor="let hour of hours(app)"><td>{{time(hour.at)}}</td><td>{{format(hour.inbound)}}</td><td>{{format(hour.outbound)}}</td></tr></tbody></table></div></details>
      <div class="table-scroll"><table class="app-domain-table" id="app-dns-domains"><thead><tr><th><button (click)="sort=sort==='name'?'count':'name'">{{sort==='name'?'Domain A–Z ↑':'Most observed ↓'}}</button></th><th>Latest decision</th><th>Observations</th><th>Blocked ≈</th><th>Last seen</th></tr></thead><tbody>
       <ng-container *ngFor="let domain of domains()"><tr><td><button class="identity-link" (click)="expanded=expanded===domain.name?'':domain.name" [attr.aria-expanded]="expanded===domain.name">{{domain.name}}</button></td><td><span [class.dns-blocked]="domain.outcome==='blocked'">{{label(domain.outcome)}}{{domain.outcome==='unknown'?'':' ≈'}}</span></td><td>{{domain.count}}</td><td>{{domain.blocked}}</td><td><time [title]="time(domain.last)">{{relative(domain.last)}}</time></td></tr>
@@ -56,7 +56,7 @@ interface AppRead {revision:number;start:string;end:string;apps:Row[];selected:R
     </ng-container><ng-template #noApp><p>No retained observations for this app in the selected window.</p></ng-template>
    </ng-template>
   </ng-container>
-  <dialog [open]="confirmDelete" *ngIf="confirmDelete" aria-labelledby="delete-app-dns-title"><h2 id="delete-app-dns-title">Delete local app DNS history?</h2><p>Provider and GlassWire history remain unchanged.</p><div class="actions"><button (click)="confirmDelete=false">Cancel</button><button (click)="remove()">Delete</button></div></dialog>
+  <dialog [open]="confirmDelete" *ngIf="confirmDelete" aria-labelledby="delete-app-dns-title"><h2 id="delete-app-dns-title">Delete local app DNS history?</h2><p>Provider and Pathweft history remain unchanged.</p><div class="actions"><button (click)="confirmDelete=false">Cancel</button><button (click)="remove()">Delete</button></div></dialog>
  </section>`})
 export class AppDns implements OnInit {
  @Input() initialPath:string|null=null;

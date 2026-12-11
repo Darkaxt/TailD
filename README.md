@@ -3,7 +3,7 @@
 Your tailnet and DNS decisions, on Windows and Android.
 
 TailD expands **TailDNS connectivity** with **Control D analytics and incident
-management**. Windows also integrates **GlassWire traffic measurements** in the
+management**. Windows also integrates **Pathweft network measurements** in the
 desktop interface. Android adds an offline geography map, optional Shizuku app
 controls, and opt-in VPN app/IP/domain traffic views with automatic system
 light/dark mode. Domain byte allocations remain estimates; excluded traffic stays
@@ -28,7 +28,7 @@ upgrade, separate release channel and battery-conscious history collection.
 | Capability | What you can inspect |
 |---|---|
 | Control D decisions | DNS questions, raw actions and reasons, bypassed/blocked/redirected/failed outcomes, endpoint scope and decision history. |
-| Application traffic | Received/sent bytes, executable identities, ranked consumers, destinations and bandwidth history from existing GlassWire counters. |
+| Application traffic | Received/sent bytes, executable identities, ranked consumers, destinations and bandwidth history from the Pathweft network monitor's per-connection records. |
 | Answer geography | Provider-reported country/ASN decision counts and an offline world map; switch explicitly to inferred traffic-byte geography. |
 | Activity explorer | Typed filters, grouping, sorting, pagination, application and time-bin drill-down, saved local queries and expandable source evidence. |
 | Incident management | Endpoint/profile associations, shared-device impact, searchable recent resolutions, Block / explicit Bypass / Edit rule actions, and confirmed filter/service/profile-option changes. |
@@ -36,9 +36,9 @@ upgrade, separate release channel and battery-conscious history collection.
 | Local history | Opt-in independent collectors, ingestion progress, pause/resume, retention and deletion, coverage gaps, corrections and private JSON/CSV exports. |
 | TailDNS connectivity | Inherited DNS improvements, MagicDNS-aware resolution, the Windows tray, matching daemon/CLI, and installer/updater integration. |
 | Device control | Category-specific Connection, Preferences and DNS resolver pages; autosaved tray preferences, exit-node controls, and a persistent bottom-left About page. |
-| Tailscale activity | Opt-in visible-device presence history, connection/exit-node/DNS-recovery observations, and durable TailDrop metadata, independent of Control D and GlassWire. |
+| Tailscale activity | Opt-in visible-device presence history, connection/exit-node/DNS-recovery observations, and durable TailDrop metadata, independent of Control D and Pathweft. |
 
-Control D remains responsible for its DNS filtering. GlassWire and Windows keep
+Control D remains responsible for its DNS filtering. Pathweft and Windows keep
 their firewall roles. TailD does not install another packet-filtering engine or
 change firewall policy. Incident Allow/Block taps use fresh safety checks and
 verified readback; Edit and other management changes use explicit review and a
@@ -66,7 +66,7 @@ addresses, OS, offline last contact, routes/tags, TailDrop eligibility and repor
 capability metadata. It works even when recording is off. **Activity** and
 **TailDrop** retain observed changes and daemon-reported transfer results.
 One **Collect analytics** preference under **Tailscale → Preferences** controls
-recording across available integrations. No Control D token or GlassWire
+recording across available integrations. No Control D token or Pathweft
 installation is required for Tailscale observations. Irrelevant analytics widgets
 are hidden when their source is missing and no history exists; retained history
 stays available through outages and when recording is disabled.
@@ -152,7 +152,7 @@ not just the visible page.
 ## Honest metrics by design
 
 - A DNS decision is not a socket or a transferred byte.
-- GlassWire supplies application/time-bucket counters, not individual PID/socket lifetimes.
+- Pathweft supplies per-second application/connection counters; periods its service did not record are coverage gaps, not zero traffic.
 - A matching DNS answer is a versioned temporal candidate—not proof of which process issued the query.
 - Answer geography is not a measured route or the device's physical location.
 - Missing collection coverage is not zero activity. Failed and unknown provider actions are not silently classified as allowed.
@@ -172,7 +172,7 @@ state and source progress remain explicit.
    connectivity menu.
 4. In **Analytics → Collection settings**, select the Control D account/endpoint
    and supply a **READ-only** token. Enable **Collect analytics** under
-   **Tailscale → Preferences**; compatible GlassWire traffic and configured
+   **Tailscale → Preferences**; Pathweft network traffic and configured
    Control D DNS are selected automatically. Viewing retained history does not
    enable recording, and recording never changes VPN/DNS preferences.
 5. For incident management, register a separate Write token using the documented
@@ -180,8 +180,8 @@ state and source progress remain explicit.
    for analytics or live DNS collection.
 
 The analytics desktop is currently Windows amd64. Control D data requires a
-readable account/endpoint; traffic analytics require an existing compatible
-GlassWire installation. The restricted GlassWire reader needs administrator
+readable account/endpoint; traffic analytics require Pathweft (1.1.148 or later)
+with its network monitor service. The restricted TailD traffic reader needs administrator
 setup; the dashboard and owning-user collector run without elevation.
 
 Windows payload/installer digests and update metadata are Ed25519-signed.
@@ -231,7 +231,7 @@ GitHub fork badge.
 - [Implementation status, evidence and remaining blockers](docs/taild/IMPLEMENTATION-PLAN.md)
 - [Metrics, typed queries and correlation contracts](docs/taild/METRICS-QUERY.md)
 - [Control D policy reads and credentials](docs/taild/POLICY-READS.md)
-- [GlassWire source capabilities and limitations](docs/taild/GLASSWIRE-READS.md)
+- [Pathweft traffic source](docs/taild/PATHWEFT-READS.md) (replaces the retired [GlassWire source](docs/taild/GLASSWIRE-READS.md))
 - [Collector lifecycle and privilege boundary](docs/taild/CONTINUOUS-RUNTIME.md)
 - [Desktop design and native validation](docs/taild/DESKTOP-ANALYTICS.md)
 - [Windows packaging and verification](docs/taild/PACKAGING.md)
@@ -258,7 +258,7 @@ actual served assets, screenshot hashes and policy-revisit verification.
 ## Attribution and license
 
 TailD is an independent community fork, not an official Tailscale product or
-endorsed by Tailscale, Control D, GlassWire or Safing.
+endorsed by Tailscale, Control D, GlassWire, Pathweft or Safing.
 
 Original Tailscale code retains its [BSD 3-Clause license](LICENSE). The
 Portmaster-derived desktop widgets retain their [GPL-3.0 license](desktop/LICENSE),

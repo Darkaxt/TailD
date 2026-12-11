@@ -1,7 +1,7 @@
 """Complete native desktop analytics workflow; no installed client changes.
 
 Synthetic counter/security contracts plus a read-only snapshot of retained real
-GlassWire history. UI Automation operates the owned native save dialog; ordinary
+traffic history. UI Automation operates the owned native save dialog; ordinary
 Playwright actions operate actual packaged Angular assets, not a browser mock.
 """
 import argparse
@@ -34,10 +34,10 @@ def populate(directory):
         timestamp=history.instant(START)+(i*5+1)*1000000
         rows.append({'timestamp_utc':history.utc(timestamp),'timestamp_raw':timestamp//1000000,
             'application_id':42,'application_path':hostile if i%3==0 else ('C:\\Synthetic\\normal.exe' if i%3==1 else 'D:\\Other\\normal.exe'),
-            'destination_ip':'198.51.100.2' if i%2 else '198.51.100.3','destination_port':443,'protocol_raw':97,'flags_raw':0,
-            'destination_status':'observed-ipv4-little-endian','inbound_bytes':2**53+9 if i==0 else i+100,'outbound_bytes':i+20,
+            'destination_ip':'198.51.100.2' if i%2 else '198.51.100.3','destination_port':443,'protocol_raw':'tcp','flags_raw':None,
+            'destination_status':'pathweft-remote-address','inbound_bytes':2**53+9 if i==0 else i+100,'outbound_bytes':i+20,
             'provenance':{'rowid':i+1,'remote_host_blob_sha256':str(i%2),'application_blob_sha256':str(i%3)}})
-    traffic={'source':'glasswire-sqlite-observed-v1','collected_at_utc':END,
+    traffic={'source':'pathweft-network-v1','collected_at_utc':END,
         'generation':{'traffic_database':{'file_id':'synthetic-1'},'application_database':{'file_id':'synthetic-2'}},
         'query_window':{'start_inclusive':START,'end_exclusive':END},'truncated':True,'rows':rows}
     with_store.import_traffic(traffic,'synthetic-host')
@@ -395,7 +395,7 @@ def run(shell,output,real_history,policy_history):
         page.locator('#saved-select').select_option('Synthetic grouped destinations');page.locator('#open-query').click();settled(page)
         expect(page.locator('#group-by')).to_have_value('destination_ip')
         # A real nonexistent owner pipe provides an isolated source unavailable
-        # state without stopping/updating the user's GlassWire service.
+        # state without stopping/updating the user's Pathweft network service.
         missing=reader.PipeClient('missing-'+uuid.uuid4().hex);session.collector.reader=missing
         page.locator('#nav-5').click();settled(page)
         from validate_desktop_windows import set_recording

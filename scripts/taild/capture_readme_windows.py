@@ -38,7 +38,7 @@ def populate_demo(directory):
             incoming=base*(2+(hour*7+app)%9)//4;outgoing=base*(1+(hour+app)%5)//35
             traffic.append({'timestamp_utc':history.utc(timestamp),'timestamp_raw':timestamp//1000000,
                 'application_id':app,'application_path':path,'destination_ip':ip,'destination_port':443,
-                'protocol_raw':97,'flags_raw':0,'destination_status':'observed-ipv4-little-endian',
+                'protocol_raw':'tcp','flags_raw':None,'destination_status':'pathweft-remote-address',
                 'inbound_bytes':incoming,'outbound_bytes':outgoing,
                 'provenance':{'rowid':index+1,'remote_host_blob_sha256':hashlib.sha256(ip.encode()).hexdigest(),
                     'application_blob_sha256':hashlib.sha256(path.encode()).hexdigest()}})
@@ -48,7 +48,7 @@ def populate_demo(directory):
             if index%11==0:decision(timestamp+3000000,'unavailable.example.net','-1')
             if index%41==0:decision(timestamp+4000000,'unknown.example.org','99')
     window={'start_inclusive':START,'end_exclusive':END}
-    store.import_traffic({'source':'glasswire-sqlite-observed-v1','collected_at_utc':END,
+    store.import_traffic({'source':'pathweft-network-v1','collected_at_utc':END,
         'generation':{'traffic_database':{'file_id':'public-demo-traffic'},'application_database':{'file_id':'public-demo-applications'}},
         'query_window':window,'truncated':False,'rows':traffic},'demo-workstation')
     store.import_dns({'source':'controld-activity-csv','collected_at_utc':END,'endpoint_id':'demo-endpoint',

@@ -1,5 +1,10 @@
 # GlassWire read-only source inspection
 
+> **Retired (2026-12-11).** GlassWire is no longer used. TailD reads traffic from
+> the Pathweft network monitor instead: see [PATHWEFT-READS.md](PATHWEFT-READS.md).
+> This page is kept as the record of the former source. Traffic history collected
+> from GlassWire stays in local history until normal retention expires it.
+
 ## Scope and result
 
 On 2026-10-07 the user authorized an elevated, read-only local inspection.

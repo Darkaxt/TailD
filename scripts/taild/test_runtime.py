@@ -1,5 +1,4 @@
 """Collector lifecycle/query integration diagnostics; no installed automation."""
-from contextlib import closing
 import http.client
 import importlib.util
 import json
@@ -21,13 +20,13 @@ import management
 try:import recent_dns
 except ImportError:recent_dns=None
 from test_connectivity import DaemonFixture
-import test_glasswire
+import test_pathweft
 
 runtime = __import__('runtime') if importlib.util.find_spec('runtime') else None
 
 
 class IsolatedLiveStream:
-    """CSV/GlassWire tests own no network; real SSE has separate acceptance."""
+    """CSV/Pathweft-fixture tests own no network; real SSE has separate acceptance."""
     def __init__(self):self.stopped=threading.Event()
     def run(self,token,provider,on_event,on_connected):
         on_connected();self.stopped.wait()
@@ -43,7 +42,7 @@ class IsolatedActivityStream:
 
 @unittest.skipUnless(os.name == 'nt', 'Windows owning-user runtime')
 class RuntimeTest(unittest.TestCase):
-    add_row = test_glasswire.GlassWireTest.add_row
+    add_row = test_pathweft.PathweftTest.add_row
 
     def test_ready_and_device_controls_do_not_wait_for_retention_cleanup(self):
         self.collector.close()
@@ -206,16 +205,10 @@ class RuntimeTest(unittest.TestCase):
         isolated=patch.object(runtime.live_dns,'Stream',IsolatedLiveStream)
         isolated.start();self.addCleanup(isolated.stop)
         self.assertIsNotNone(runtime, 'Opt-in collector/query lifecycle is missing')
-        test_glasswire.GlassWireTest.setUp(self)
-        self.writer.close()
-        (self.root/'stats').mkdir()
-        self.stats = self.stats.replace(self.root/'stats'/self.stats.name)
-        with closing(sqlite3.connect(self.main)) as db:
-            db.execute('CREATE TABLE stats_databases(filename BLOB,timestamp INTEGER,expire_time INTEGER,scale INTEGER)')
-            db.execute('INSERT INTO stats_databases VALUES(?,1791331200,1791504000,1)', (self.stats.name.encode(),))
-            db.commit()
+        test_pathweft.PathweftTest.setUp(self)
+        self.fake.retention_from = test_pathweft.stamp(1791331200)
         name = 'test-' + uuid.uuid4().hex
-        self.server = reader.PipeServer(name, reader.current_sid(), reader.GlassWireSource(self.root))
+        self.server = reader.PipeServer(name, reader.current_sid(), reader.TrafficSource(self.fake))
         self.reader_thread = threading.Thread(target=self.server.serve)
         self.reader_thread.start()
         self.addCleanup(self.stop_reader)
@@ -436,8 +429,7 @@ class RuntimeTest(unittest.TestCase):
         self.collector.command('refresh')
         self.collector.command('pause')
         initial=self.query()[1]['results'][0]
-        with closing(sqlite3.connect(self.stats)) as writer:
-            writer.execute('UPDATE traffic_stats SET inbound_bytes=135');writer.commit()
+        self.fake.rows[0]['in']=135
         entered,release=threading.Event(),threading.Event()
         results=[];errors=[];original=analytics.Analytics._query
         def held(engine,request,revision,prepared=None):
@@ -583,7 +575,7 @@ class RuntimeTest(unittest.TestCase):
             release.set()
             if worker.ident is not None:worker.join()
 
-    def test_controld_commits_while_glasswire_read_is_held(self):
+    def test_controld_commits_while_traffic_read_is_held(self):
         entered,release,dns_committed=threading.Event(),threading.Event(),threading.Event()
         original=self.server.source;writes=[];fetch_threads=[]
         original_import=history.History.import_dns
@@ -605,11 +597,11 @@ class RuntimeTest(unittest.TestCase):
             with patch.object(controld,'activity_slice',side_effect=fetch),patch.object(history.History,'import_dns',imported):
                 self.collector.command('credential',{'token':'synthetic-read-token','confirm_read_only':True,'persist':False})
                 self.collector.command('configure',{'traffic':True})
-                self.assertTrue(entered.wait(10),'Diagnostic: GlassWire read did not enter')
+                self.assertTrue(entered.wait(10),'Diagnostic: traffic read did not enter')
                 configured=self.collector.submit('configure',{'dns':True,'provider':{
                     'account_scope':'synthetic','endpoint':'synthetic','account_type':'personal','instance':'synthetic'}})
-                configured.result(10)  # Admission must not wait for GlassWire.
-                self.assertTrue(dns_committed.wait(10),'Control D waited behind the held GlassWire source')
+                configured.result(10)  # Admission must not wait for the traffic source.
+                self.assertTrue(dns_committed.wait(10),'Control D waited behind the held traffic source')
                 self.assertEqual(set(writes),{self.collector.thread.ident},'Database writes left the owning writer')
                 self.assertNotIn(self.collector.thread.ident,fetch_threads,'Network IO blocked the writer')
                 self.assertFalse(release.is_set())
@@ -618,7 +610,7 @@ class RuntimeTest(unittest.TestCase):
                 self.collector.close()
         finally:release.set()
 
-    def test_glasswire_commits_while_controld_read_is_held_and_stop_joins_both(self):
+    def test_traffic_commits_while_controld_read_is_held_and_stop_joins_both(self):
         dns_entered,release,traffic_committed,stop_done=([threading.Event() for _ in range(4)])
         original=self.server.source;writes=[];fetch_threads=[];errors=[]
         original_import=history.History.import_traffic
@@ -647,7 +639,7 @@ class RuntimeTest(unittest.TestCase):
                 self.collector.command('credential',{'token':'synthetic-read-token','confirm_read_only':True,'persist':False})
                 self.collector.command('configure',{'traffic':True,'dns':True,'provider':{
                     'account_scope':'synthetic','endpoint':'synthetic','account_type':'personal','instance':'synthetic'}})
-                self.assertTrue(traffic_committed.wait(10),'GlassWire waited behind the held Control D source')
+                self.assertTrue(traffic_committed.wait(10),'Traffic waited behind the held Control D source')
                 acquisitions=list(self.collector.acquisitions.values())
                 # A refresh coalesces with the current reads, never starts duplicates.
                 refreshed=self.collector.submit('refresh')
@@ -669,10 +661,7 @@ class RuntimeTest(unittest.TestCase):
 
     def test_real_sqlite_full_rolls_back_then_restart_recovers(self):
         self.collector.close()
-        large_app = test_glasswire.string(6, 'C:\\Synthetic\\'+('a'*16000)+'.exe')
-        with closing(sqlite3.connect(self.main)) as db:
-            db.execute('UPDATE applications SET data=?',(large_app,))
-            db.commit()
+        self.fake.apps[42]['path'] = 'C:\\Synthetic\\'+('a'*16000)+'.exe'
         original = history.History
         def limited(*args,**kwargs):
             store = original(*args,**kwargs)
@@ -703,7 +692,7 @@ class RuntimeTest(unittest.TestCase):
         self.assertNotIn('last_success_utc',self.collector.command('refresh')['sources']['traffic'])
         self.assertEqual(self.query()[1]['results'][0]['data']['total_count'],1)
         name = self.client.name.removeprefix('\\\\.\\pipe\\Darkaxt.TailD.')
-        self.server = reader.PipeServer(name,reader.current_sid(),reader.GlassWireSource(self.root))
+        self.server = reader.PipeServer(name,reader.current_sid(),reader.TrafficSource(self.fake))
         self.reader_thread = threading.Thread(target=self.server.serve)
         self.reader_thread.start()
         self.assertTrue(self.server.ready.wait(10),'Diagnostic: restarted reader not ready')
@@ -829,11 +818,9 @@ class RuntimeTest(unittest.TestCase):
         finally:
             store.close()
 
-    def test_glasswire_backfill_survives_restart_and_new_traffic_window_moves_forward(self):
+    def test_traffic_backfill_survives_restart_and_new_traffic_window_moves_forward(self):
         original=self.server.source;calls=[]
-        with closing(sqlite3.connect(self.stats)) as db:
-            db.execute('INSERT INTO traffic_stats SELECT timestamp+1,app_id,remote_host,remote_port,remote_host_region,protocol,flags,4,outbound_bytes,threat_level FROM traffic_stats')
-            db.commit()
+        self.add_row(1791391002, incoming=4)
         class SmallSlices:
             def dispatch(source,request):
                 if request.get('op')=='traffic':
@@ -909,8 +896,7 @@ class RuntimeTest(unittest.TestCase):
         restarted.write_error=False;restarted.now=lambda:clock[0];owner=restarted
         clock[0]='2026-10-08T04:00:00Z'
         dns_rows[:]=[{**raw,'action':'blocked'}]
-        with closing(sqlite3.connect(self.stats)) as writer:
-            writer.execute('UPDATE traffic_stats SET inbound_bytes=135');writer.commit()
+        self.fake.rows[0]['in']=135
         for kind in calls:
             calls[kind].clear();result=poll(kind)
             # The main DNS endpoint reads the two hours Recent DNS shows first,
