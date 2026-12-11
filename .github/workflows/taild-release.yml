@@ -149,7 +149,7 @@ jobs:
         with:
           # Reviewed signer tooling is independently immutable. Never import or
           # execute application/candidate files downloaded from build artifacts.
-          ref: a3f79ac78de6e35f79e3034fb34068d0dd634b8d
+          ref: 9aa3973e2293b0ab4d98e7792ae5cadf8f00aa70
           path: trusted
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -252,7 +252,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: a3f79ac78de6e35f79e3034fb34068d0dd634b8d
+          ref: 9aa3973e2293b0ab4d98e7792ae5cadf8f00aa70
           path: trusted
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -298,6 +298,8 @@ jobs:
           tag="windows-v$version"
           gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" >/dev/null
           cat > "$RUNNER_TEMP/taild-release-notes.md" <<EOF
+          Reads Windows application traffic from the Pathweft network monitor instead of GlassWire, which is no longer used. The elevated read-only reader service queries Pathweft's documented local API (Pathweft 1.1.148 or later), checks that the answering process is the running Pathweft network service, and imports per-second application connection bytes with destination, protocol, interface and DNS name. Applications without an executable path keep an explicit status instead of an invented path, and periods Pathweft did not record are kept as coverage gaps rather than zero traffic. Traffic history already collected from GlassWire stays until normal retention expires it.
+
           Fixes the tray icon silently not opening TailD. A TailD window that was hidden while closing waited without limit for a slow collector, so its launcher never exited and every later tray click was ignored. Closing now waits at most three seconds for the collector before exiting, the tray and launcher restore a hidden live TailD window instead of starting a second one that exited silently, and ignored clicks, launcher exits and desktop startup failures are logged (taildns-ipn log and %LOCALAPPDATA%\TailD\logs\desktop.log).
 
           Removes the 4 GiB local history size cap added in +86. It could delete DNS history within the retention window; history is again kept purely by day-based retention (seven days by default), and nothing is trimmed by size.
