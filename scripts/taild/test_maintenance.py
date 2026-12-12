@@ -26,6 +26,24 @@ class MaintenanceTest(unittest.TestCase):
             self.assertEqual(collector.config,{'traffic':True,'dns':False})
         finally:first.close();second.close()
 
+    def test_reset_withdraws_an_unhonoured_stop_before_collection_resumes(self):
+        class Collector:
+            condition=threading.Condition()
+            closing=False
+        instance='test-'+uuid.uuid4().hex;sid=reader.current_sid()
+        self.assertFalse(maintenance.reset(sid,instance))
+        holder=maintenance.create(sid,instance)  # e.g. a window that has not closed
+        try:
+            self.assertTrue(maintenance.signal(sid,instance))
+            self.assertTrue(maintenance.reset(sid,instance))
+            resumed=Collector();stop=maintenance.StopEvent(resumed,sid,instance)
+            try:
+                stop.thread.join(0.3)
+                self.assertFalse(resumed.closing)
+            finally:stop.close()
+        finally:
+            import win32api;win32api.CloseHandle(holder)
+
     def test_invalid_instance_and_sid_are_not_event_names(self):
         for sid,instance in (('owner','collector'),(reader.current_sid(),'../other')):
             with self.assertRaises(ValueError):maintenance.name(sid,instance)

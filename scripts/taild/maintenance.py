@@ -53,6 +53,22 @@ class StopEvent:
         win32api.CloseHandle(self.event);win32api.CloseHandle(self.done)
 
 
+def reset(sid,instance):
+    """Withdraw a stop request that was not honoured; True if the event exists.
+
+    A signalled event kept alive by a surviving holder would otherwise stop
+    the collection an aborted update resumes.
+    """
+    import pywintypes,win32api,win32con,win32event
+    try:handle=win32event.OpenEvent(win32con.EVENT_MODIFY_STATE,False,name(sid,instance))
+    except pywintypes.error as error:
+        if error.winerror==2:return False
+        raise
+    try:win32event.ResetEvent(handle)
+    finally:win32api.CloseHandle(handle)
+    return True
+
+
 def signal(sid,instance):
     import pywintypes,win32api,win32con,win32event
     try:handle=win32event.OpenEvent(win32con.EVENT_MODIFY_STATE,False,name(sid,instance))

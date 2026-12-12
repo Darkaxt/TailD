@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import time
 import uuid
 
 import delivery
@@ -58,6 +59,13 @@ def wait_parent(pid,created):
     finally:handle.Close()
 
 
+# Bounded stop. TailD.Setup update runs as SYSTEM in session 0, so its WM_CLOSE
+# never reaches a window in the owner's session. Regression 2026-12-12: the +93
+# update waited forever on an open window after its collector had stopped,
+# leaving collection down for 12 hours and blocking every later dispatch.
+STOP_TIMEOUT_SECONDS=300
+
+
 def graceful_stop(config):
     import pywintypes,win32api,win32con,win32event,win32gui,win32process,win32service
     app=installer.app_directory()
@@ -91,7 +99,13 @@ def graceful_stop(config):
             # Never wait on an unidentified frozen worker indefinitely. Its
             # event must exist before it can be accepted as update-cooperative.
             if not signaled:raise manifest.PackageError('collector-update-readiness-unavailable')
-            for handle in handles.values():win32event.WaitForSingleObject(handle,win32event.INFINITE)
+            deadline=time.monotonic()+STOP_TIMEOUT_SECONDS
+            for pid,handle in handles.items():
+                remaining=max(0,int((deadline-time.monotonic())*1000))
+                if win32event.WaitForSingleObject(handle,remaining)!=win32event.WAIT_OBJECT_0:
+                    installer.record_blocker(process_image(handle) or Path(str(pid)))
+                    maintenance.reset(config['owner_sid'],instance)
+                    raise manifest.PackageError('close-taild-and-stop-collection-before-installing')
     finally:
         for handle in handles.values():handle.Close()
     installer.ensure_quiescent(app)
@@ -136,8 +150,8 @@ def dispatch():
         except release_channel.ChannelError as error:
             if str(error)=='release-replay-or-downgrade':return
             raise
-        graceful_stop(config)
         try:
+            graceful_stop(config)
             parent_created=process_creation(win32api.GetCurrentProcess())
             # Inno waits for this exact helper identity to exit before replacing any
             # loaded library. No self-overwrite, delay or race with DLL unmapping.
@@ -146,7 +160,8 @@ def dispatch():
                 '/LOG='+str(root/'installer.log')]
             subprocess.Popen(command,creationflags=subprocess.DETACHED_PROCESS|subprocess.CREATE_NEW_PROCESS_GROUP|subprocess.CREATE_BREAKAWAY_FROM_JOB)
         except BaseException:
-            # Collection was stopped for an installer that never started.
+            # Collection was stopped (or partly stopped) for an installer that
+            # never started.
             try:installer.resume_collection()
             except Exception:pass  # The original failure is the one reported.
             raise

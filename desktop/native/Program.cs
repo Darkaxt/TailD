@@ -228,10 +228,36 @@ internal sealed class CollectionWindow : Form
         StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(31,30,30);
         Controls.Add(view);Shown+=Initialize;FormClosing+=ClosingWindow;
     }
+    // Updates run TailD.Setup as SYSTEM in session 0, where WM_CLOSE cannot reach
+    // this session's window. Regression 2026-12-12: the updater waited 12 h on an
+    // open window after stopping its collector. Honour the owner-bound
+    // update-stop event the collector uses, then close normally.
+    private EventWaitHandle? updateStop;
+    private RegisteredWaitHandle? updateWait;
+    private void WatchUpdateStop()
+    {
+        var name="Global\\Darkaxt.TailD.UpdateStop."+WindowsIdentity.GetCurrent().User!.Value+"."+instance;
+        if(!EventWaitHandle.TryOpenExisting(name,out var stop)){DesktopLog.Write("update stop event unavailable");return;}
+        updateStop=stop;
+        updateWait=ThreadPool.RegisterWaitForSingleObject(stop,(_,_)=>
+        {
+            // Drop this reference first: a signalled event kept alive by this
+            // window would stop the next collector as soon as it starts.
+            ReleaseUpdateStop();
+            DesktopLog.Write("update requested close");
+            try{BeginInvoke(Close);}catch(InvalidOperationException){}
+        },null,Timeout.Infinite,true);
+    }
+    private void ReleaseUpdateStop()
+    {
+        Interlocked.Exchange(ref updateWait,null)?.Unregister(null);
+        Interlocked.Exchange(ref updateStop,null)?.Dispose();
+    }
     private async void Initialize(object? sender,EventArgs args)
     {
         try
         {
+            WatchUpdateStop();
             var environmentOptions=new CoreWebView2EnvironmentOptions();
 #if DEBUG
             // Explicit test-only loopback inspector; never part of release behavior.
@@ -445,7 +471,7 @@ internal sealed class CollectionWindow : Form
     }
     protected override void Dispose(bool disposing)
     {
-        if(disposing){view.Dispose();settingsBridge.Dispose();policyBridge.Dispose();recentBridge.Dispose();bridge.Dispose();}
+        if(disposing){ReleaseUpdateStop();view.Dispose();settingsBridge.Dispose();policyBridge.Dispose();recentBridge.Dispose();bridge.Dispose();}
         base.Dispose(disposing);
     }
 }

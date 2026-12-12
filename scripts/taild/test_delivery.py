@@ -4,6 +4,9 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
+import sys
+import time
 import unittest
 import uuid
 from types import SimpleNamespace
@@ -231,6 +234,45 @@ class DeliveryTest(unittest.TestCase):
         with patch.object(updater,'owner',return_value={'highest_subversion':1,'owner_sid':self.owner,'local_data':str(self.local)}),             patch.object(updater.manifest,'verify',return_value={'upstream_version':'1.105.0'}),             patch.object(release_channel,'prepare',return_value=(self.root/'setup.exe',{})),             patch.object(updater,'graceful_stop') as stop,             patch.object(updater.subprocess,'Popen',side_effect=OSError(2,'missing')),             patch.object(installer,'resume_collection') as resume,             self.assertRaises(OSError):
             updater.dispatch()
         stop.assert_called_once();resume.assert_called_once_with()
+
+    @unittest.skipUnless(os.name=='nt','Windows updater dispatch boundary')
+    def test_dispatch_resumes_collection_when_graceful_stop_fails(self):
+        import updater,release_channel
+        with patch.object(updater,'owner',return_value={'highest_subversion':1,'owner_sid':self.owner,'local_data':str(self.local)}),\
+             patch.object(updater.manifest,'verify',return_value={'upstream_version':'1.105.0'}),\
+             patch.object(release_channel,'prepare',return_value=(self.root/'setup.exe',{})),\
+             patch.object(updater,'graceful_stop',side_effect=manifest.PackageError('close-taild-and-stop-collection-before-installing')),\
+             patch.object(updater.subprocess,'Popen') as launch,\
+             patch.object(installer,'resume_collection') as resume,\
+             self.assertRaises(manifest.PackageError):
+            updater.dispatch()
+        launch.assert_not_called();resume.assert_called_once_with()
+
+    @unittest.skipUnless(os.name=='nt','Windows updater stop boundary')
+    def test_graceful_stop_is_bounded_when_a_window_ignores_the_stop(self):
+        # 2026-12-12: a session-1 window never received the session-0 WM_CLOSE
+        # and the +93 updater waited on it forever with collection stopped.
+        import updater
+        survivor=subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'])
+        try:
+            with patch.object(updater.installer,'app_directory',return_value=self.app),\
+                 patch('win32process.EnumProcesses',return_value=[survivor.pid]),\
+                 patch.object(updater,'process_image',return_value=self.app/'desktop'/'TailD.Desktop.exe'),\
+                 patch.object(updater.maintenance,'signal',return_value=True),\
+                 patch.object(updater.maintenance,'reset') as reset,\
+                 patch.object(updater.installer,'record_blocker') as blocker,\
+                 patch.object(updater.installer,'ensure_quiescent') as quiescent,\
+                 patch.object(updater,'STOP_TIMEOUT_SECONDS',0.2):
+                started=time.monotonic()
+                with self.assertRaisesRegex(manifest.PackageError,'close-taild-and-stop-collection-before-installing'):
+                    updater.graceful_stop({'owner_sid':self.owner,'local_data':str(self.local)})
+                self.assertLess(time.monotonic()-started,30)
+            blocker.assert_called_once_with(self.app/'desktop'/'TailD.Desktop.exe')
+            self.assertEqual(reset.call_args.args[0],self.owner)
+            quiescent.assert_not_called()
+            self.assertIsNone(survivor.poll())
+        finally:
+            survivor.kill();survivor.wait()
 
     @unittest.skipUnless(os.name=='nt','Windows updater dispatch boundary')
     def test_dispatch_is_a_no_op_while_a_setup_transaction_runs(self):
