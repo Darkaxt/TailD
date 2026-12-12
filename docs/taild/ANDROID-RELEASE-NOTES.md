@@ -1,3 +1,12 @@
+## TailD Android 1.103.312.60
+
+- Inherits TailDNS Android 1.103.312+82 with the verified shared core 3ad7b75
+  (upstream base 1.107.0), covering +82 to +83: DERP client updates, peer
+  relay manager and disco/node key handling changes in the connection layer,
+  plus golang.org/x/net, x/crypto and x/sys bumps. Keeps all .52 battery
+  changes (10 s Wi-Fi hold before metered fallback, no remote log upload,
+  5-minute idle pause). No TailD behaviour changes.
+
 ## TailD Android 1.103.312.59
 
 - Inherits TailDNS Android 1.103.312+81 with the verified shared core a178ec0
