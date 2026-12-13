@@ -149,7 +149,7 @@ jobs:
         with:
           # Reviewed signer tooling is independently immutable. Never import or
           # execute application/candidate files downloaded from build artifacts.
-          ref: 22e9fa91a05bb7802be5ae8d19338354ed99eb59
+          ref: e5b1828966887a7156eb8d2c19b7328f06b4ecfa
           path: trusted
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -252,7 +252,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 22e9fa91a05bb7802be5ae8d19338354ed99eb59
+          ref: e5b1828966887a7156eb8d2c19b7328f06b4ecfa
           path: trusted
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -314,6 +314,6 @@ jobs:
 
           Preserves the correction for sustained collector CPU and I/O: durable recent high-water marks, two-minute overlap, bounded resumable catch-up, hourly retained-history correction and idempotent DNS/traffic facts. Background history maintenance retains its fixed cutoff per cleanup sweep and expires secondary DNS facts in small scoped batches. Recent DNS shows the latest100 individual queries from two hours, with a seven-day main-device option and exact First seen/Total over each device's retained horizon. Bounded SQL pages avoid materializing a populated week. History schema4, deletion watermarks, rollback, credentials, opt-in analytics and provider policy are preserved.
 
-          Includes verified shared core 3ad7b75755a1 (upstream base 1.107.0) and checked TailDNS main 4437f93f, with upstream DERP client and server, peer relay manager, UDP relay server and key handling updates plus Go module bumps. Keeps the Pathweft traffic source introduced in +92. Keeps the automatic-update fixes for briefly locked connectivity binaries and the Tailscale service restart after a failed rollback. Updates inherited connectivity while retaining TailD analytics, profile controls, background DNS history, TailDrop file selection and the separate TailD update channel. Ed25519 signatures cover release, package and core manifests. Complete Windows x64 installer; Evergreen WebView2 required. Source: $GITHUB_SHA. Publication performs no device installation or rollout.
+          Includes verified shared core 8abf57abd190 (upstream base 1.107.0) and checked TailDNS main 8d1a4e08, with upstream DNS resolver UDP truncation, stale DERP rebind ping handling, netcheck DERP port probes and Funnel TLS-ALPN-01 tightening, plus the upstream Android multiTUN lifecycle rewrite. Keeps the Pathweft traffic source introduced in +92 and the bounded update stop from +94. Keeps the automatic-update fixes for briefly locked connectivity binaries and the Tailscale service restart after a failed rollback. Updates inherited connectivity while retaining TailD analytics, profile controls, background DNS history, TailDrop file selection and the separate TailD update channel. Ed25519 signatures cover release, package and core manifests. Complete Windows x64 installer; Evergreen WebView2 required. Source: $GITHUB_SHA. Publication performs no device installation or rollout.
           EOF
           gh release create "$tag" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "TailD $version for Windows" --notes-file "$RUNNER_TEMP/taild-release-notes.md"
