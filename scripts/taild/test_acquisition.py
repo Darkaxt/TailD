@@ -97,7 +97,9 @@ class AcquisitionTest(unittest.TestCase):
         self.assertTrue(result['interrupted'])
         self.assertEqual(self.collector._poll_state('traffic','host'),state)
 
-    def test_completed_empty_catalog_reconciliation_advances_hourly_clock(self):
+    def test_completed_traffic_backfill_is_not_swept_again_after_an_hour(self):
+        # Pathweft fine rows are append-only (2026-12-13 CPU regression): only
+        # the incremental read runs, never another full-window sweep.
         owner=self.collector;owner.write_error=False;clock=['2026-10-08T01:00:00Z'];owner.now=lambda:clock[0]
         owner._save_traffic_progress({'scope':'host','start':START,'end':END,'pending_windows':[]})
         owner._save_poll_state('traffic',{'scope':'host','through':END,'reconciled_at':END,'recent':None})
@@ -106,7 +108,7 @@ class AcquisitionTest(unittest.TestCase):
             calls.append((left,right));return {'slice_attempts':0,'pending_windows':[]}
         def poll():return owner._collect_poll('traffic','host',START,clock[0],empty,lambda:True,
             lambda:owner._traffic_progress('host',START,clock[0]),owner._save_traffic_progress)
-        poll();self.assertEqual(len(calls),2)
+        poll();self.assertEqual(len(calls),1,'A completed traffic backfill was swept again')
         calls.clear();clock[0]='2026-10-08T01:01:00Z';poll()
         self.assertEqual(len(calls),1,'An empty completed source must not restart its sweep at every poll')
 

@@ -1196,8 +1196,14 @@ class Collector:
                     not isinstance(value['pending_windows'],list)):
                 raise RuntimeError('invalid-traffic-progress')
             a,b=history.bounds(value['start'],value['end'])
-            if (value['scope']==scope and b<=history.instant(end) and b>history.instant(start) and
-                    (value['pending_windows'] or not reconcile and not self._reconciliation_due('traffic',scope,value['end'],end))):
+            # Pathweft fine-tier rows have monotonic ids that are never reused
+            # (NET-07), so a completed backfill never needs re-reading: the
+            # incremental read from the high-water (with its correction overlap)
+            # covers new and late rows. Regression 2026-12-13: hourly and
+            # refresh-triggered reconciliation re-imported seven days of
+            # per-second rows without end, burning ~60% of a core.
+            # 'reconcile' stays a DNS-only concept; it is ignored here.
+            if value['scope']==scope and b<=history.instant(end) and b>history.instant(start):
                 return value
         return {'scope':scope,'start':start,'end':end,'pending_windows':None}
 

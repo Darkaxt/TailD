@@ -430,6 +430,9 @@ class RuntimeTest(unittest.TestCase):
         self.collector.command('pause')
         initial=self.query()[1]['results'][0]
         self.fake.rows[0]['in']=135
+        # Completed traffic is never re-read; drop the durable backfill so the
+        # refresh performs a real first-time backfill write under the snapshot.
+        (self.collector.directory/'runtime-traffic-progress.json').unlink()
         entered,release=threading.Event(),threading.Event()
         results=[];errors=[];original=analytics.Analytics._query
         def held(engine,request,revision,prepared=None):
@@ -905,7 +908,9 @@ class RuntimeTest(unittest.TestCase):
             self.assertEqual(calls[kind][0][:2],(first,clock[0]))
             if kind=='dns':self.assertEqual(calls[kind][1][2],[['2026-10-08T00:04:00Z','2026-10-08T02:00:00Z']])
             self.assertEqual(result['backfill_pending_windows'],0)
-        self.assertEqual(store.db.execute('SELECT inbound FROM traffic').fetchone()[0],135)
+        # Pathweft fine rows are append-only: completed traffic history outside
+        # the correction overlap is never re-read (2026-12-13 CPU regression).
+        self.assertEqual(store.db.execute('SELECT inbound FROM traffic').fetchone()[0],100)
         self.assertEqual(store.db.execute('SELECT count(*) FROM dns').fetchone()[0],1)
         self.assertEqual(json.loads(store.db.execute('SELECT data FROM dns').fetchone()[0])['raw']['action'],'blocked')
         clock[0]='2026-10-08T04:59:59Z'
@@ -915,6 +920,23 @@ class RuntimeTest(unittest.TestCase):
         self.assertEqual(store.db.execute('SELECT count(*) FROM dns').fetchone()[0],0)
         self.assertEqual(store.db.execute('PRAGMA integrity_check').fetchone()[0],'ok')
         self.assertEqual(store.db.execute('PRAGMA user_version').fetchone()[0],4)
+
+    def test_completed_traffic_backfill_is_never_reconciled_again(self):
+        # Regression 2026-12-13: an hourly (and refresh-triggered) full-window
+        # traffic reconciliation re-imported seven days of Pathweft rows.
+        owner=object.__new__(runtime.Collector)
+        owner.directory=self.root/'traffic-reconcile';owner.directory.mkdir()
+        owner.write_error=False
+        floor='2026-10-01T00:00:00Z';done='2026-10-08T00:00:00Z';later='2026-10-08T06:00:00Z'
+        owner._save_poll_state('traffic',{'scope':'fixture','through':done,'reconciled_at':done,'recent':None})
+        owner._save_traffic_progress({'scope':'fixture','start':floor,'end':done,'pending_windows':[]})
+        for reconcile in (False,True):
+            progress=owner._traffic_progress('fixture',floor,later,reconcile=reconcile)
+            self.assertEqual(progress['pending_windows'],[],'A completed traffic backfill was restarted')
+        # Unfinished work and a new scope still backfill.
+        self.assertIsNone(owner._traffic_progress('other',floor,later)['pending_windows'])
+        expired=owner._traffic_progress('fixture','2026-10-09T00:00:00Z','2026-10-16T00:00:00Z')
+        self.assertIsNone(expired['pending_windows'])
 
     def test_main_endpoint_offline_gap_reads_visible_two_hours_newest_first(self):
         # Regression (2026-11-18): after a 37-hour collector outage the main
