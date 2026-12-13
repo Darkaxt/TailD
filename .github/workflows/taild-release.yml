@@ -149,7 +149,7 @@ jobs:
         with:
           # Reviewed signer tooling is independently immutable. Never import or
           # execute application/candidate files downloaded from build artifacts.
-          ref: e5b1828966887a7156eb8d2c19b7328f06b4ecfa
+          ref: 7b2afb39317bdc6ad4cb80cdabb63e92c587f6c5
           path: trusted
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -252,7 +252,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: e5b1828966887a7156eb8d2c19b7328f06b4ecfa
+          ref: 7b2afb39317bdc6ad4cb80cdabb63e92c587f6c5
           path: trusted
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -298,6 +298,8 @@ jobs:
           tag="windows-v$version"
           gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" >/dev/null
           cat > "$RUNNER_TEMP/taild-release-notes.md" <<EOF
+          Fixes high background CPU use. Since TailD switched to Pathweft, the collector re-read and re-imported the whole week of per-second traffic every hour and on every refresh, keeping a CPU core more than half busy. Pathweft never changes traffic it has already recorded, so TailD now reads only new traffic (with a two-minute overlap) after its first full import. DNS history checks are unchanged.
+
           Fixes automatic updates that never finished while the TailD window was open. The updater runs in the system session, so its request to close the window never reached it: the update stopped collection and then waited forever, leaving collection off and blocking later updates. The window now closes itself when an update asks TailD to stop, the updater waits at most five minutes, and if something still blocks it the update is abandoned, the blocker is recorded and collection resumes until the next attempt.
 
           Reads Windows application traffic from the Pathweft network monitor instead of GlassWire, which is no longer used. The elevated read-only reader service queries Pathweft's documented local API (Pathweft 1.1.148 or later), checks that the answering process is the running Pathweft network service, and imports per-second application connection bytes with destination, protocol, interface and DNS name. Applications without an executable path keep an explicit status instead of an invented path, and periods Pathweft did not record are kept as coverage gaps rather than zero traffic. Traffic history already collected from GlassWire stays until normal retention expires it.
