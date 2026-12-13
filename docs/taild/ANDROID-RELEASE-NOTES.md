@@ -1,3 +1,14 @@
+## TailD Android 1.103.312.61
+
+- Inherits TailDNS Android 1.103.312+83 with the verified shared core 8abf57a
+  (upstream base 1.107.0), covering +83 to +84: the upstream multiTUN
+  lifecycle rewrite (fixes a close-of-closed-channel panic during VPN
+  handover) with the fork's held-write retry on the replacement tunnel kept,
+  DNS resolver UDP truncation, stale DERP rebind ping handling and netcheck
+  DERP port probes. Keeps all .52 battery changes (10 s Wi-Fi hold before
+  metered fallback, no remote log upload, 5-minute idle pause). No TailD
+  behaviour changes.
+
 ## TailD Android 1.103.312.60
 
 - Inherits TailDNS Android 1.103.312+82 with the verified shared core 3ad7b75
