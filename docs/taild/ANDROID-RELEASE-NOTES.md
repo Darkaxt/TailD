@@ -1,3 +1,15 @@
+## TailD Android 1.103.312.62
+
+- Inherits TailDNS Android 1.103.312+84 with the verified shared core 336da1d
+  (upstream base 1.107.0), covering +84 to +86: stale peer-relay challenge
+  rejection, loopback connections kept across link changes, netstack loopback
+  port binding, bart routing tables, wireguard-go and compression bumps, DERP
+  status read under the status lock, and the upstream Android app's cached
+  encrypted preferences and peer details keyed per node. Upstream's new nested
+  settings navigation is adapted to TailD's own Preferences page. Keeps all .52
+  battery changes (10 s Wi-Fi hold before metered fallback, no remote log
+  upload, 5-minute idle pause). No TailD behaviour changes.
+
 ## TailD Android 1.103.312.61
 
 - Inherits TailDNS Android 1.103.312+83 with the verified shared core 8abf57a
