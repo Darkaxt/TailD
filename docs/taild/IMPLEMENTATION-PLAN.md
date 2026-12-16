@@ -1,5 +1,24 @@
 # TailD staged execution
 
+## December 16 upstream maintenance
+
+Stage10 remains the sole ACTIVE product stage; B12 stays open. TailD Windows is
+retired (2026-12-15); the PC runs the TailDNS Windows client. Independently
+verified prerequisite releases are TailDNS Windows 1.107.0+85/core
+d2717cbb3d288d01857620152f0786a11646964d and 1.107.0+86/core
+336da1d7853af81c10614059dbe732c0b7ed2cfc (Darkaxt/tailscale PRs #83-#85:
+k8s-operator; magicsock stale relay challenges, tsdial link changes, bart Txn
+routing, netstack loopback binding, wireguard-go/compress bumps, publicdns
+Mullvad removal; magicsock/wgengine status DERP read under the AsOf lock,
+tailssh in-flight policy cancellation, proxy-to-grafana tagged nodes, CLI help) and
+Android 1.103.312+84/source 8adf53b1fd6e579be18d99fe71f8fe4dbe23ded6
+(tailscale-android nested settings/exit-node graphs #994, peer details keyed on
+nodeId #992, cached EncryptedSharedPreferences #993, androidvmtest #998).
+TailD keeps its flat typed NavHost with fork-owned routes (taild/TailDRoutes.kt).
+No overlay source file or VERSION.txt (1.107.0) changed, so only
+core/module/checksum/overlay-pin constants advance.
+Compact receipts: D:/Projects/TailD-support/maintenance/20261216.
+
 ## December 13 upstream maintenance
 
 Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
