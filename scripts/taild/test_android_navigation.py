@@ -119,4 +119,24 @@ class AndroidNavigationTest(unittest.TestCase):
                 'Inherited source must contain no unresolved conflict')
 
 
+    def test_flat_graph_owns_routes_hidden_by_nested_upstream_graphs(self):
+        routes=(ROOT/'taild/TailDRoutes.kt').read_text(encoding='utf-8')
+        source=(ROOT/'MainActivity.kt').read_text(encoding='utf-8')
+        for route in ('About','BugReport','DNSSettings','LoginWithAuthKey','LoginWithCustomControl',
+                'MDMSettings','ManagedBy','MullvadInfo','Mullvad','Notifications','Permissions',
+                'RunExitNode','SplitTunneling','SubnetRouting','TaildropDir','TailnetLock','UserSwitcher'):
+            self.assertIn('@Serializable data object '+route+'Route
+',routes)
+            self.assertIn('import com.tailscale.ipn.taild.'+route+'Route
+',source)
+        self.assertIn('@Serializable data class MullvadCountryRoute(val countryCode: String)',routes)
+        # The flat NavHost registers ExitNodesRoute/SettingsRoute itself; the upstream nested
+        # graphs would register them a second time.
+        for call in ('settingsGraph(','exitNodesGraph('):
+            self.assertNotIn(call,source)
+        for path in ('MainActivity.kt','taild/TailDTailscaleView.kt','ui/view/MainView.kt'):
+            self.assertNotIn('import com.tailscale.ipn.ui.Links
+',
+                (ROOT/path).read_text(encoding='utf-8'))
+
 if __name__=='__main__':unittest.main()

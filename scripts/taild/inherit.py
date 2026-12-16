@@ -87,6 +87,22 @@ REVIEWED_RECONCILIATIONS = {
             'fd4e056bdf966745a00560ec6c375ad7abfeddd0',
             '9e35065bf3a25567c89f88845c26d7cc7ec8d3bd'),
     },
+    # tailscale-android #992/#994 (nested settings/exit-node graphs, ui.navigation.Links):
+    # TailD keeps its flat typed NavHost with fork-owned routes (taild/TailDRoutes.kt).
+    '8adf53b1fd6e579be18d99fe71f8fe4dbe23ded6': {
+        'android/src/main/java/com/tailscale/ipn/MainActivity.kt': (
+            'e4a4d7d6dfd7f74ca0a1bac2de9e15a8eb7a6dbf',
+            '870e61ca799d6ee11faff9c1310dbc572396d2d4',
+            '5437ffcd2a9f40dddc059e55063f035f7c70cc22'),
+        'android/src/main/java/com/tailscale/ipn/ui/view/MainView.kt': (
+            '6e95a65b61dfea1647099ab6953c4d7f8ffc8e46',
+            '53052b373d6aaa4349b194aa19fb1eb4b2f249ea',
+            'a9a62b67ee01b1f85bec8969d47a7419b9788203'),
+        'android/src/main/java/com/tailscale/ipn/ui/view/PeerDetails.kt': (
+            '556a0d06a7c9c3a1e96dee1e2a412ea84ebae01f',
+            'a8dfea0b41fb09d2718fef244a94eaf0abdf7e82',
+            'a561f925e7d4e56c9fd1654d406c2f11f534c2e3'),
+    },
 }
 
 DEPENDENCIES_UPSTREAM = '65f924c48a8181d8bb753b1ef9790349b3b30130'

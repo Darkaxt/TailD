@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.dp
 import com.tailscale.ipn.App
 import com.tailscale.ipn.R
 import com.tailscale.ipn.ShareActivity
-import com.tailscale.ipn.ui.Links
 import com.tailscale.ipn.ui.dataSource.SettingsDataSourceImpl
+import com.tailscale.ipn.ui.navigation.Links
 import com.tailscale.ipn.ui.util.AndroidTVUtil.isAndroidTV
 import com.tailscale.ipn.ui.view.*
 import com.tailscale.ipn.ui.viewModel.AppViewModel
