@@ -1,3 +1,12 @@
+## TailD Android 1.103.312.63
+
+- Inherits TailDNS Android 1.103.312+85 with the verified shared core a826dc4
+  (upstream base 1.107.0), covering +86 to +87: leaner magicsock peer and
+  endpoint bookkeeping (maps allocated on demand), DERP drop metrics, and
+  streamed LocalAPI watch notifications. Keeps all .52 battery changes (10 s
+  Wi-Fi hold before metered fallback, no remote log upload, 5-minute idle
+  pause). No TailD behaviour changes.
+
 ## TailD Android 1.103.312.62
 
 - Inherits TailDNS Android 1.103.312+84 with the verified shared core 336da1d
