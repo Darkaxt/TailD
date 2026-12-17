@@ -10,7 +10,7 @@ import argparse
 import json
 from pathlib import Path
 
-PIN='336da1d7853a'
+PIN='a826dc4c013e'
 SOURCE_FILES=(
     'clientupdate/taildnsupdate/start_windows.go',
     'feature/clientupdate/clientupdate.go',
