@@ -4660,3 +4660,16 @@ Replacement standing instructions were reread along with the installed
 spec-gated-implementation, frontend-design and transactional-cleanup skills;
 advancement blockers are distinct from justified BLOCKED execution status, and
 component diagnostics are not feature acceptance validation.
+
+## December 18 upstream maintenance
+
+Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
+verified prerequisite releases are TailDNS Windows 1.107.0+88/core
+cb1c4df6d9d7b5b529ae82f5ffa4f3a62c177894 (Darkaxt/tailscale PR #87: manual
+LocalBackend field union with upstream machineKeySet advertisement, net/dns
+ts.net host routing and OS resolver fallback, routemanager snapshots, wgengine
+inactive-peer sync, StatusBuilder.MutatePeerStatus, tailscale/wf bump) and
+Android 1.103.312+86/source e0fa56f79f3bff22d6a0d5718c6febb3921fe892 (core pin
+only). No overlay source file or VERSION.txt (1.107.0) changed, so only
+core/module/checksum/overlay-pin constants advance.
+Compact receipts: D:/Projects/TailD-support/maintenance/20261218.
