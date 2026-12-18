@@ -1,3 +1,13 @@
+## TailD Android 1.103.312.64
+
+- Inherits TailDNS Android 1.103.312+86 with the verified shared core cb1c4df
+  (upstream base 1.107.0), covering +88: additional machine key types
+  advertised to control, ts.net names routed through the base resolvers on
+  split-DNS systems with a host resolver fallback, cheaper route-table and
+  inactive-peer updates in the engine, and a tailscale/wf bump. Keeps all .52
+  battery changes (10 s Wi-Fi hold before metered fallback, no remote log
+  upload, 5-minute idle pause). No TailD behaviour changes.
+
 ## TailD Android 1.103.312.63
 
 - Inherits TailDNS Android 1.103.312+85 with the verified shared core a826dc4
