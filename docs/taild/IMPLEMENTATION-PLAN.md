@@ -4673,3 +4673,15 @@ Android 1.103.312+86/source e0fa56f79f3bff22d6a0d5718c6febb3921fe892 (core pin
 only). No overlay source file or VERSION.txt (1.107.0) changed, so only
 core/module/checksum/overlay-pin constants advance.
 Compact receipts: D:/Projects/TailD-support/maintenance/20261218.
+
+## December 19 upstream maintenance
+Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
+verified prerequisite releases are TailDNS Windows 1.107.0+89/core
+20e1ddb77ed58344441e31a1890e5e33741e098b (Darkaxt/tailscale PR #88: clientupdate
+distsign v2 roots, ipn backend/local, net/dns resolved, conn25, routecheck, tpm,
+release/dist, Go toolchain rev) and Android 1.103.312+87/source
+db06b154c2bc21839179ea023fa121215ad70d6b (Taildrop OutgoingFile uri/inlineShare
+constructor fields, NavHost transition helpers with predictive back, core pin,
+go.toolchain.rev). No overlay source file or VERSION.txt (1.107.0) changed, so
+only core/module/checksum/overlay-pin constants advance.
+Compact receipts: D:/Projects/TailD-support/maintenance/20261219.
