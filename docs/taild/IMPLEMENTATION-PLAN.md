@@ -4685,3 +4685,13 @@ constructor fields, NavHost transition helpers with predictive back, core pin,
 go.toolchain.rev). No overlay source file or VERSION.txt (1.107.0) changed, so
 only core/module/checksum/overlay-pin constants advance.
 Compact receipts: D:/Projects/TailD-support/maintenance/20261219.
+
+## December 21 upstream maintenance
+Stage10 remains the sole ACTIVE product stage; B12 stays open. Independently
+verified prerequisite releases are TailDNS Windows 1.107.0+90/core
+0997981ce84a66594e63fc6be178749c3855bd11 (Darkaxt/tailscale PR #90:
+util/execqueue, plus the December 20 flake.nix-only PR #89) and Android
+1.103.312+88/source 16cb58eade57a4a626557ef155f996a6bf43ab9a (core pin only).
+No overlay source file or VERSION.txt (1.107.0) changed, so only
+core/module/checksum/overlay-pin constants advance.
+Compact receipts: D:/Projects/TailD-support/maintenance/20261221.
