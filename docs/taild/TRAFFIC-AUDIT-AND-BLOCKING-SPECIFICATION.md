@@ -245,9 +245,17 @@ within its proven matching capture scope. Use only preceding eligible answers,
 strict versioned ASCII DNS comparison (preserving raw names), the 300-second
 analytical window constrained by observed TTL, distinct candidate names and exact
 1/N rational estimates. Keep unmatched measured bytes and rounded display totals
-separate from those exact estimates. NXDOMAIN, no answer or a zero address alone
-is not proof of blocking. An explicit resolver Block signal may be shown as such;
-otherwise preserve the raw DNS outcome. Provider decisions remain separately
+separate from those exact estimates. NXDOMAIN or no answer alone is not proof of
+blocking. A resolver Block signal is shown as such: EDE code 15; a matched reply
+whose addresses are all unspecified (0.0.0.0 or ::); or REFUSED/NXDOMAIN whose
+SOA names `dns.controld.com`. Otherwise preserve the raw DNS outcome.
+
+Ruling (2026-12-23, user report): the earlier text also excluded a zero address.
+Control D never sends EDE, so every block it made was counted as 0 while its own
+history showed Blocked. Cost if wrong: a domain whose owner publishes only a zero
+address, which no app can reach either, counts as blocked.
+
+ Provider decisions remain separately
 scoped; do not assign them to an app or use their answers for byte attribution
 without verified matching device/client/resolver evidence.
 

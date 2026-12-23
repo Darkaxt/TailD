@@ -1,3 +1,13 @@
+## TailD Android 1.103.312.69
+
+- Firewall diagnosis: the DNS "Blocked" column now counts names your DNS
+  resolver blocked. It always showed 0 with Control D, because TailD only
+  recognized an optional error code that Control D does not send. It now also
+  recognizes the 0.0.0.0 / :: answers and Control D's refusal of HTTPS lookups.
+  Replies recorded before this version keep their old count and leave the
+  24-hour view within a day.
+- Same core as .68 (62999ef, TailDNS +89).
+
 ## TailD Android 1.103.312.68
 
 - Firewall: each app can now be blocked on mobile data only, beside the

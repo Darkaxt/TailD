@@ -3,6 +3,7 @@ package trafficaudit
 
 import (
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/netip"
@@ -113,6 +114,87 @@ func TestNegativeDNSIsNotProofOfBlock(t *testing.T) {
 	s.observe(&r)
 	if !r.DNS.Blocked || r.DNS.QueryUID != 10001 {
 		t.Fatalf("explicit EDE lost: %+v", r.DNS)
+	}
+}
+
+// Control D sends no EDE code: these are the shapes of its real replies.
+func TestResolverBlockRepliesWithoutEDE(t *testing.T) {
+	name := dnsmessage.MustNewName("ads.test.")
+	res := func(typ dnsmessage.Type, body dnsmessage.ResourceBody) dnsmessage.Resource {
+		return dnsmessage.Resource{Header: dnsmessage.ResourceHeader{Name: name, Type: typ, Class: dnsmessage.ClassINET, TTL: 60}, Body: body}
+	}
+	a := func(ip [4]byte) dnsmessage.Resource { return res(dnsmessage.TypeA, &dnsmessage.AResource{A: ip}) }
+	soa := func(ns string) []dnsmessage.Resource {
+		return []dnsmessage.Resource{res(dnsmessage.TypeSOA, &dnsmessage.SOAResource{NS: dnsmessage.MustNewName(ns), MBox: dnsmessage.MustNewName("hostmaster.test.")})}
+	}
+	for _, tt := range []struct {
+		name        string
+		code        dnsmessage.RCode
+		answers     []dnsmessage.Resource
+		authorities []dnsmessage.Resource
+		want        bool
+	}{
+		{"null IPv4", 0, []dnsmessage.Resource{a([4]byte{})}, nil, true},
+		{"null IPv6", 0, []dnsmessage.Resource{res(dnsmessage.TypeAAAA, &dnsmessage.AAAAResource{})}, nil, true},
+		{"refused HTTPS lookup", dnsmessage.RCodeRefused, nil, soa("dns.controld.com."), true},
+		{"real address", 0, []dnsmessage.Resource{a([4]byte{100, 64, 0, 2})}, nil, false},
+		{"mixed addresses", 0, []dnsmessage.Resource{a([4]byte{}), a([4]byte{100, 64, 0, 2})}, nil, false},
+		{"no data", 0, nil, soa("ns1.test."), false},
+		{"name does not exist", dnsmessage.RCodeNameError, nil, soa("ns1.test."), false},
+		{"refused by another server", dnsmessage.RCodeRefused, nil, nil, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			s := dnsState{queries: map[string]query{}, answers: map[string]map[string]Candidate{}}
+			q := dnsFact(t, "ads.test.", false, 1000, 0)
+			s.observe(&q)
+			r := dnsFact(t, "ads.test.", true, 1100, 0)
+			var m dnsmessage.Message
+			if err := m.Unpack(r.dns); err != nil {
+				t.Fatal(err)
+			}
+			m.RCode, m.Answers, m.Authorities = tt.code, tt.answers, tt.authorities
+			var err error
+			if r.dns, err = m.Pack(); err != nil {
+				t.Fatal(err)
+			}
+			s.observe(&r)
+			if r.DNS == nil || !r.DNS.Matched || r.DNS.Blocked != tt.want {
+				t.Fatalf("blocked = %+v, want %v", r.DNS, tt.want)
+			}
+		})
+	}
+}
+
+func TestCapturedControlDBlockReplies(t *testing.T) {
+	for typ, raw := range map[string]string{
+		"A":     "000181800001000100000000077061676561643211676f6f676c6573796e6469636174696f6e03636f6d0000010001c00c000100010000003c000400000000",
+		"AAAA":  "000181800001000100000000077061676561643211676f6f676c6573796e6469636174696f6e03636f6d00001c0001c00c001c00010000003c001000000000000000000000000000000000",
+		"HTTPS": "000185850001000000010000077061676561643211676f6f676c6573796e6469636174696f6e03636f6d000041000100000600010000000a003003646e7308636f6e74726f6c64c0260a686f73746d6173746572c00c0003163c0000000a0000000a0000000a0000000a",
+	} {
+		t.Run(typ, func(t *testing.T) {
+			reply, err := hex.DecodeString(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var m dnsmessage.Message
+			if err := m.Unpack(reply); err != nil {
+				t.Fatal(err)
+			}
+			question, err := (&dnsmessage.Message{Header: dnsmessage.Header{ID: m.ID}, Questions: m.Questions}).Pack()
+			if err != nil {
+				t.Fatal(err)
+			}
+			s := dnsState{queries: map[string]query{}, answers: map[string]map[string]Candidate{}}
+			q := parsePacket(udp(question, false), true)
+			q.At = 1000
+			s.observe(&q)
+			r := parsePacket(udp(reply, true), false)
+			r.At = 1100
+			s.observe(&r)
+			if r.DNS == nil || !r.DNS.Matched || !r.DNS.Blocked {
+				t.Fatalf("captured block not recognized: %+v", r.DNS)
+			}
+		})
 	}
 }
 

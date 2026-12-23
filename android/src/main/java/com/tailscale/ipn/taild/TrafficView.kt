@@ -403,7 +403,7 @@ internal fun TrafficFactContent(row: TrafficRow) {
     val dns = fact.optJSONObject("dns")
     if (dns != null) {
       val status =
-          if (dns.optBoolean("blocked")) "Resolver reports Blocked (EDE)"
+          if (dns.optBoolean("blocked")) "Blocked by the resolver"
           else if (dns.optBoolean("response")) "DNS response ${dns.optInt("code")}"
           else "Observed DNS question"
       Text("${dns.optString("name")} · $status", style = MaterialTheme.typography.bodySmall)

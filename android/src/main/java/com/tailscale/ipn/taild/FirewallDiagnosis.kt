@@ -287,7 +287,7 @@ internal fun FirewallDiagnosisView(selection: FirewallDiagnosis, onBack: () -> U
           if (expanded == row.name)
               DiagnosisObservations(
                   row.rows,
-                  "DNS packets; blocked counts are observed EDE replies.",
+                  "DNS packets; Blocked counts block replies, including 0.0.0.0 and :: answers.",
                   onPackets = { packetRows = it },
               )
           HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

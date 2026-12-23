@@ -408,6 +408,40 @@ type dnsState struct {
 	answerCount int
 }
 
+// blockReply recognizes how filtering resolvers block without an EDE code:
+// only unspecified addresses (0.0.0.0 or ::), or an error signed by Control D's
+// own SOA, which it sends for blocked HTTPS lookups. A plain negative answer
+// is not evidence of a block.
+func blockReply(m *dnsmessage.Message) bool {
+	if m.RCode == dnsmessage.RCodeNameError || m.RCode == dnsmessage.RCodeRefused {
+		for _, rr := range m.Authorities {
+			if soa, ok := rr.Body.(*dnsmessage.SOAResource); ok && CanonicalName(soa.NS.String()) == "dns.controld.com" {
+				return true
+			}
+		}
+		return false
+	}
+	if m.RCode != dnsmessage.RCodeSuccess {
+		return false
+	}
+	unspecified := false
+	for _, rr := range m.Answers {
+		switch b := rr.Body.(type) {
+		case *dnsmessage.AResource:
+			if !netip.AddrFrom4(b.A).IsUnspecified() {
+				return false
+			}
+			unspecified = true
+		case *dnsmessage.AAAAResource:
+			if !netip.AddrFrom16(b.AAAA).IsUnspecified() {
+				return false
+			}
+			unspecified = true
+		}
+	}
+	return unspecified
+}
+
 func (s *dnsState) observe(f *Fact) {
 	// Bounded by explicit count and eligibility, never an unbounded DNS cache.
 	if len(s.queries) > 4096 {
@@ -460,6 +494,7 @@ func (s *dnsState) observe(f *Fact) {
 						}
 					}
 				}
+				f.DNS.Blocked = f.DNS.Blocked || blockReply(&m)
 				owners := map[string]int64{canonical: 300000}
 				for range m.Answers {
 					for _, rr := range m.Answers {
