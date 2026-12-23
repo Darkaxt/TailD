@@ -217,5 +217,5 @@ mobile-data control is absent and a full block still applies, reads back and is 
 | Approach audit | AUTHORIZE at ee91074 (Fable; round 1 BLOCK at 8820a2b) | #8-#14 resolved; 2 nits taken |
 | S1 | done at fdc6c8a5 | AppAccessPolicyTest 10/10; existing UI compiled against it |
 | S2 | done | 52 unit tests, `ktfmtCheck`, `lintVitalRelease`, `assembleDebug` pass; full `lintDebug` is not a gate and only adds style hints here |
-| Deployment audit | round 1 BLOCK at 024d337d, round 2 BLOCK at e74eecd8 (Astra) | #18-#30 all accepted and fixed; #15-#17 stay maintenance |
-| S3 | in progress | Android 15 at 024d337d, real Shizuku: upgrade from .67 with a live block; both scopes with traffic; Data Saver and foreground; app update; pins, filters, empty state; prompt group, shared UID, Shizuku stopped, app gone; restart notice and Restore all passed. Rerun on the final source pending |
+| Deployment audit | AUTHORIZE at 614c7f08 (Astra; rounds 1 and 2 BLOCK at 024d337d and e74eecd8) | #18-#30 all accepted and fixed; #15-#17 stay maintenance |
+| S3 | release pending | Build of the audited source: 57 tests, format, lint and assemble pass. Android 15 on that build, real Shizuku: both scopes with traffic, app update, foreign rule after a restart, refusal before the write, prompt under a filter, review kept across recreation, restart notice and Restore, dark theme, 360 dp at font scale 1.0 and 1.5. On 024d337d: upgrade from .67 with a live block, Data Saver and foreground, prompt group, shared UID, Shizuku stopped, app gone |

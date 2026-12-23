@@ -1,3 +1,26 @@
+## TailD Android 1.103.312.68
+
+- Firewall: each app can now be blocked on mobile data only, beside the
+  existing full block (Android 15 or newer, through Shizuku). It follows
+  Android's metered setting, so metered Wi-Fi such as a phone hotspot is
+  blocked too, and traffic through the TailD VPN is included.
+- Blocks stay removable after the blocked app updates. Restarting the phone
+  still ends every block; TailD now says so in a notification and restores
+  them after one review.
+- New-app prompt: when an app that can use the network is installed, a
+  notification offers "Block mobile data" and "Block all". Each opens the
+  review; nothing changes before Apply. It starts once the Firewall has
+  connected to Shizuku in this version, and has a switch in the Firewall setup
+  panel.
+- App list: long press pins an app to the top; a filter menu shows blocked
+  apps only or hides system apps and apps without network access; an empty
+  result says so and clears in one tap.
+- TailD records a rule as its own only when it can prove it set it: rules found
+  after a restart, refused changes and lost replies no longer change ownership.
+- Same core as .67 (62999ef, TailDNS +89). Design ideas from Athena
+  (https://github.com/Kin69/Athena).
+- Audited by Astra 6.3 at 614c7f0: AUTHORIZE (13 findings fixed, 0 declined).
+
 ## TailD Android 1.103.312.67
 
 - Inherits TailDNS Android 1.103.312+89 with the verified shared core 62999ef
