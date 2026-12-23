@@ -388,19 +388,22 @@ class RuntimeTest(unittest.TestCase):
         name='progress-'+uuid.uuid4().hex
         server=reader.PipeServer(name,reader.current_sid(),self.collector)
         thread=threading.Thread(target=server.serve);thread.start();server.ready.wait()
-        client=reader.PipeClient(name);entered=threading.Event();release=threading.Event();events=[];results=[];errors=[]
+        client=reader.PipeClient(name);entered=threading.Event();release=threading.Event();delivered=threading.Event();events=[];results=[];errors=[]
+        def progress(event):events.append(event);delivered.set()
         query=analytics.Analytics._query
         def held(engine,request,revision,prepared=None):
             if request['kind']=='traffic':entered.set();release.wait()
             return query(engine,request,revision,prepared)
         def run():
-            try:results.append(client.request({'op':'view-query','body':{'queries':[base,{**base,'kind':'dns'}]}},on_result=events.append))
+            try:results.append(client.request({'op':'view-query','body':{'queries':[base,{**base,'kind':'dns'}]}},on_result=progress))
             except BaseException as error:errors.append(error)
         try:
             with patch.object(analytics.Analytics,'_query',held):
                 worker=threading.Thread(target=run);worker.start()
                 try:
                     self.assertTrue(entered.wait(10),'Diagnostic: traffic query not entered')
+                    # The client thread reads the DNS result off the pipe on its own time.
+                    self.assertTrue(delivered.wait(10),'Diagnostic: DNS progress not delivered while traffic is held')
                     self.assertEqual([e['index'] for e in events],[1])
                 finally:release.set();worker.join()
             self.assertEqual(errors,[])
