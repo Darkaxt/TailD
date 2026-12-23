@@ -137,11 +137,14 @@ func TestResolverBlockRepliesWithoutEDE(t *testing.T) {
 		{"null IPv4", 0, []dnsmessage.Resource{a([4]byte{})}, nil, true},
 		{"null IPv6", 0, []dnsmessage.Resource{res(dnsmessage.TypeAAAA, &dnsmessage.AAAAResource{})}, nil, true},
 		{"refused HTTPS lookup", dnsmessage.RCodeRefused, nil, soa("dns.controld.com."), true},
+		{"name denied by Control D", dnsmessage.RCodeNameError, nil, soa("dns.controld.com."), true},
+		{"alias to null address", 0, []dnsmessage.Resource{res(dnsmessage.TypeCNAME, &dnsmessage.CNAMEResource{CNAME: dnsmessage.MustNewName("alias.test.")}), a([4]byte{})}, nil, true},
 		{"real address", 0, []dnsmessage.Resource{a([4]byte{100, 64, 0, 2})}, nil, false},
 		{"mixed addresses", 0, []dnsmessage.Resource{a([4]byte{}), a([4]byte{100, 64, 0, 2})}, nil, false},
 		{"no data", 0, nil, soa("ns1.test."), false},
 		{"name does not exist", dnsmessage.RCodeNameError, nil, soa("ns1.test."), false},
 		{"refused by another server", dnsmessage.RCodeRefused, nil, nil, false},
+		{"refused with another SOA", dnsmessage.RCodeRefused, nil, soa("ns1.test."), false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			s := dnsState{queries: map[string]query{}, answers: map[string]map[string]Candidate{}}
