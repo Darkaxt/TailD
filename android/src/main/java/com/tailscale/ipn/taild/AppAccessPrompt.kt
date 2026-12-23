@@ -117,14 +117,22 @@ internal object AppAccessPrompt {
         runCatching { pm.getPackageInfo(name, PackageManager.GET_PERMISSIONS) }.getOrNull()
             ?: return
     val uid = info.applicationInfo?.uid ?: return
+    val installed =
+        pm.getPackagesForUid(uid).orEmpty().associateWith { other ->
+          runCatching { pm.getPackageInfo(other, 0).firstInstallTime }.getOrDefault(0L)
+        }
     val facts =
         NewAppFacts(
             replacing = false,
             self = name == app.packageName,
             internet = info.requestedPermissions.orEmpty().contains(Manifest.permission.INTERNET),
             installedAt = info.firstInstallTime,
-            blocked = app.tailDAppAccess.journal.let { journal ->
-                  journal.entries.any { it.identity.uid == uid && it.setSince(journal.boot) }
+            // A UID can go to another app, so the recorded one must still be in it.
+            blocked =
+                app.tailDAppAccess.journal.let { journal ->
+                  journal.entries.any {
+                    it.identity.uid == uid && it.canOwn(journal.boot) && it.survivesIn(installed)
+                  }
                 },
         )
     val preferences = preferences(app)

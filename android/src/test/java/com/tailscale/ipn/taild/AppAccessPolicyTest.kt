@@ -167,8 +167,37 @@ class AppAccessPolicyTest {
     assertEquals(listOf(full.copy(identity = updated)), restorableAppAccess(now, listOf(full)))
     val lost = full.copy(scope = metered, phase = "PENDING_BLOCK")
     assertTrue(restorableAppAccess(now, listOf(full, lost)).isEmpty())
-    assertTrue(full.setSince(7))
-    assertFalse(full.setSince(8))
+    assertTrue(full.canOwn(7))
+    assertFalse(full.canOwn(8))
+  }
+
+  @Test
+  fun aRuleSeenGoneIsNeverOwnedAgainWithoutANewWrite() {
+    val full = AppAccessOwned(app, "ACTIVE", boot = 7)
+    val data = full.copy(scope = metered)
+    val elsewhere = full.copy(identity = app.copy(uid = 1010123))
+    val pending = data.copy(phase = "PENDING_BLOCK")
+    // Present in one chain, unreadable or in another profile: ownership is untouched.
+    assertEquals(
+        listOf(full, data, elsewhere),
+        retireAbsentRules(listOf(full, data, elsewhere), snapshot(blocked = setOf(app.uid))),
+    )
+    assertEquals(listOf(pending), retireAbsentRules(listOf(pending), meteredSnapshot()))
+    val gone = retireAbsentRules(listOf(full), snapshot())
+    assertEquals(listOf(full.copy(ended = true)), gone)
+    // It stays gone when a deny reappears, and Restore still offers it while absent.
+    assertEquals(gone, retireAbsentRules(gone, snapshot(blocked = setOf(app.uid))))
+    assertFalse(gone.single().canOwn(7))
+    assertEquals(gone, restorableAppAccess(snapshot(), gone))
+    assertTrue(blocksEndedByRestart(gone, 8, 0).isEmpty())
+  }
+
+  @Test
+  fun aRecordOnlyCoversItsUidWhileOneOfItsAppsIsThere() {
+    val entry = AppAccessOwned(app, "ACTIVE", boot = 7)
+    assertTrue(entry.survivesIn(mapOf("test.one" to 1L, "test.added" to 9L)))
+    assertFalse("another app", entry.survivesIn(mapOf("test.other" to 1L)))
+    assertFalse("reinstalled", entry.survivesIn(mapOf("test.one" to 9L)))
   }
 
   @Test

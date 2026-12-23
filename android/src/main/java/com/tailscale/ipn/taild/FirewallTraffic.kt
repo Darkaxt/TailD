@@ -195,16 +195,18 @@ internal fun FirewallView(onPreferences: () -> Unit) {
   val deleted by history.trafficDeletion.collectAsState()
   val recording by history.enabled.collectAsState()
   val access by app.tailDAppAccess.state.collectAsState()
-  // A notification asks for the list; an open diagnosis would hide it.
+  // The last notification request. It outlives the list, which drops its target when closed.
+  var requested by remember { mutableStateOf<Any?>(null) }
   LaunchedEffect(access.target?.id) {
-    if (access.target != null) {
+    access.target?.let {
+      // The request wants the list; an open diagnosis would hide it.
       diagnosis = null
       diagnosisKey = null
-      // The app may be newer than the list this screen loaded.
-      installed = withContext(Dispatchers.IO) { localFirewallApps(context) }
+      requested = it.id
     }
   }
-  LaunchedEffect(until, deleted) {
+  // A requested app may be newer than the inventory loaded before.
+  LaunchedEffect(until, deleted, requested) {
     snapshot = null
     diagnosis = null
     error = null

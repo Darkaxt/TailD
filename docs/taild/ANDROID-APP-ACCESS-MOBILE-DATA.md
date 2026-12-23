@@ -140,8 +140,9 @@ shows that and changes nothing.
 
 Failure handling, settled by the deployment audit (#18-#29):
 
-- Ownership ends with the boot that set the rule. A deny found after a restart is not TailD's;
-  the old record only offers Restore, or is dropped by Reconcile.
+- Ownership ends with the boot that set the rule, or as soon as a complete read shows the rule
+  gone. A deny found later is not TailD's; the old record only offers Restore, or is dropped
+  by Reconcile. Only a newly confirmed write owns a rule again.
 - The service throws IllegalArgumentException only before its first write; the journal then
   returns to its previous entry. Any later or unknown failure stays pending.
 - No write, Restore included, starts while an outcome is pending. Restore reviews and applies
@@ -216,5 +217,5 @@ mobile-data control is absent and a full block still applies, reads back and is 
 | Approach audit | AUTHORIZE at ee91074 (Fable; round 1 BLOCK at 8820a2b) | #8-#14 resolved; 2 nits taken |
 | S1 | done at fdc6c8a5 | AppAccessPolicyTest 10/10; existing UI compiled against it |
 | S2 | done | 52 unit tests, `ktfmtCheck`, `lintVitalRelease`, `assembleDebug` pass; full `lintDebug` is not a gate and only adds style hints here |
-| Deployment audit | round 1 BLOCK at 024d337d (Astra) | #18-#29 all accepted and fixed; #15-#17 stay maintenance |
+| Deployment audit | round 1 BLOCK at 024d337d, round 2 BLOCK at e74eecd8 (Astra) | #18-#30 all accepted and fixed; #15-#17 stay maintenance |
 | S3 | in progress | Android 15 at 024d337d, real Shizuku: upgrade from .67 with a live block; both scopes with traffic; Data Saver and foreground; app update; pins, filters, empty state; prompt group, shared UID, Shizuku stopped, app gone; restart notice and Restore all passed. Rerun on the final source pending |

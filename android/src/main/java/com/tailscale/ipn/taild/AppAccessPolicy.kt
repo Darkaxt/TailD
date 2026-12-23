@@ -92,14 +92,20 @@ internal data class AppAccessOwned(
     val scope: AppAccessScope = AppAccessScope.ALL,
     // Settings.Global.BOOT_COUNT at the write; rules do not survive a restart.
     val boot: Int? = null,
+    // An inspection saw the rule gone. What remains is a wish to restore, never ownership.
+    val ended: Boolean = false,
 ) {
   fun isFor(uid: Int, wanted: AppAccessScope) = identity.uid == uid && scope == wanted
 
   /**
-   * Whether this entry can own a rule that is in force. A restart clears TailD's rules, so a deny
-   * seen after one was set by something else and the entry is only a wish to restore.
+   * Whether this entry can own a rule that is in force. A restart clears TailD's rules, and a rule
+   * once seen gone does not come back by itself, so a deny found later was set by something else.
    */
-  fun setSince(currentBoot: Int) = boot == null || boot == currentBoot
+  fun canOwn(currentBoot: Int) = !ended && (boot == null || boot == currentBoot)
+
+  /** Whether an app it was recorded for is still in the UID, given names and first install times. */
+  fun survivesIn(installed: Map<String, Long>) =
+      identity.packages.any { installed[it.name] == it.installed }
 }
 
 @Serializable
@@ -180,6 +186,19 @@ internal fun appAccessBlockedUids(
   }
 }
 
+/** Gives up ownership of every active rule that a complete read of its profile shows as absent. */
+internal fun retireAbsentRules(
+    owned: List<AppAccessOwned>,
+    snapshot: AppAccessSnapshot,
+): List<AppAccessOwned> = owned.map { entry ->
+  val absent =
+      entry.phase == "ACTIVE" &&
+          entry.identity.profile == snapshot.profile &&
+          entry.identity.uid !in snapshot.denied(entry.scope) &&
+          (entry.scope == AppAccessScope.ALL || snapshot.meteredSupported)
+  if (absent) entry.copy(ended = true) else entry
+}
+
 /**
  * Recorded blocks of this profile that a restart cleared, each with the identity installed now, so
  * a review shows and freezes what will be blocked. Nothing is offered while an outcome is pending.
@@ -211,11 +230,12 @@ internal fun missingFirewallChain(exceptionClass: String, errorCode: Int?): Bool
         exceptionClass == "java.lang.UnsupportedOperationException" ||
         (exceptionClass == "android.os.ServiceSpecificException" && errorCode == 22)
 
-/** Active blocks set before the last restart, unless this boot was already reported. */
+/** Blocks in force until the last restart, unless this boot was already reported. */
 internal fun blocksEndedByRestart(
     owned: List<AppAccessOwned>,
     boot: Int,
     reportedBoot: Int,
 ): List<AppAccessOwned> =
     if (boot <= 0 || boot == reportedBoot) emptyList()
-    else owned.filter { it.phase == "ACTIVE" && it.boot != null && it.boot != boot }
+    else
+        owned.filter { it.phase == "ACTIVE" && !it.ended && it.boot != null && it.boot != boot }

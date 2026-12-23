@@ -56,6 +56,8 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
   private var profile = ownProfile
   // The latest target no completed read has served yet.
   @Volatile private var request: AppAccessTarget? = null
+  // The target whose review is open; null for a review started from the list.
+  @Volatile private var reviewing: AppAccessTarget? = null
   private val args =
       Shizuku.UserServiceArgs(ComponentName(context, AppAccessUserService::class.java))
           .tag("taild-app-access-v1")
@@ -77,6 +79,15 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
   private fun record(uid: Int, scope: AppAccessScope, entry: AppAccessOwned?) {
     journal.record(uid, scope, entry)
     mutable.update { it.copy(owned = journal.entries) }
+  }
+
+  /** Runs on every complete read, so a rule that vanished cannot be claimed when it reappears. */
+  private fun retire(snapshot: AppAccessSnapshot) {
+    if (!journal.readable) return
+    val next = retireAbsentRules(journal.entries, snapshot)
+    if (next == journal.entries) return
+    journal.save(next)
+    mutable.update { it.copy(owned = next) }
   }
 
   private fun failed(error: Throwable) {
@@ -143,15 +154,7 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
 
   /** [recreating]: the same screen returns at once, so an unanswered request must survive. */
   fun close(recreating: Boolean = false) {
-    val current = state.value
-    val unanswered =
-        current.target?.let { target ->
-          val review =
-              current.preview?.takeIf { plan ->
-                plan.blocked && plan.identity.packages.any { it.name == target.packageName }
-              }
-          if (review != null) AppAccessTarget(target.packageName, review.scope) else request
-        }
+    val unanswered = request ?: reviewing.takeIf { state.value.preview != null }
     request = unanswered.takeIf { recreating }
     active = false
     Shizuku.removeBinderReceivedListener(received)
@@ -180,7 +183,10 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
           it.copy(error = "${target.packageName} is no longer installed. Nothing was changed.")
         }
     // Already blocked: the row shows it, so there is nothing to review.
-    else if (identity.uid !in snapshot.denied(target.scope)) review(identity, true, target.scope)
+    else if (identity.uid !in snapshot.denied(target.scope)) {
+      review(identity, true, target.scope)
+      reviewing = target
+    }
   }
 
   private fun disconnect() {
@@ -289,6 +295,7 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
               }
           // A read never reapplies a lost/rebooted block or adopts a foreign deny rule.
           if (service === backend) {
+            retire(result)
             preferences.edit().putBoolean("meteredSupported", result.meteredSupported).apply()
             mutable.update {
               it.copy(
@@ -324,13 +331,14 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
       blocked: Boolean,
       scope: AppAccessScope = AppAccessScope.ALL,
   ) {
+    reviewing = null
     try {
       check(journal.readable && state.value.connected && !state.value.busy && !writing) {
         "Refresh app-control state first"
       }
       val owned =
           state.value.owned.singleOrNull {
-            it.isFor(identity.uid, scope) && it.setSince(journal.boot)
+            it.isFor(identity.uid, scope) && it.canOwn(journal.boot)
           }
       check(state.value.owned.all { it.phase == "ACTIVE" }) {
         "Reconcile the pending outcome before another policy change"
@@ -424,6 +432,7 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
       lock.withLock {
         try {
           val result = withContext(Dispatchers.IO) { changes(backend) }
+          retire(result)
           mutable.update {
             it.copy(snapshot = result, busy = false, status = "App rule changed and read back.")
           }
@@ -434,7 +443,7 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
                 status =
                     if (it.owned.any { entry -> entry.phase != "ACTIVE" })
                         "Change outcome needs reconciliation. Refresh before any further action."
-                    else "The change was refused and nothing was written. Refresh and try again."
+                    else "The change was refused. Earlier confirmed changes remain; refresh to inspect them."
             )
           }
         } finally {
@@ -464,12 +473,13 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
               "Mobile-data rules cannot be inspected right now. The record is kept."
             }
             val present = identity.uid in snapshot.denied(entry.scope)
-            val active = present && owned.setSince(journal.boot)
+            val active = present && owned.canOwn(journal.boot)
             if (active)
                 require(snapshot.apps.any { sameInstallation(owned.identity, it) }) {
                   "Recorded identity changed. Its rule cannot safely be removed for a different installation. Reconnect after an Android restart to inspect recovery."
                 }
             record(identity.uid, entry.scope, owned.copy(phase = "ACTIVE").takeIf { active })
+            retire(snapshot)
             profile = snapshot.profile
             mutable.update {
               it.copy(

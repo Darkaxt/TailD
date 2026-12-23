@@ -63,7 +63,7 @@ private fun scopeRow(
   val unsettled = "${name}Recorded change needs reconciliation"
   return when {
     entry.phase != "ACTIVE" -> AppAccessScopeRow(unsettled, reconcile = entry)
-    present && !entry.setSince(state.boot) -> AppAccessScopeRow(foreign, reconcile = entry)
+    present && !entry.canOwn(state.boot) -> AppAccessScopeRow(foreign, reconcile = entry)
     present && !same -> AppAccessScopeRow(unsettled, reconcile = entry)
     present ->
         AppAccessScopeRow(

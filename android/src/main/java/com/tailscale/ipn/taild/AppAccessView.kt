@@ -33,13 +33,15 @@ internal fun AppAccessView(
   var search by rememberSaveable { mutableStateOf("") }
   var setupDetails by rememberSaveable { mutableStateOf(false) }
   val snapshot = state.snapshot
-  // After a lost connection the local inventory is the fresher one.
-  val inventory = snapshot?.apps?.takeIf { state.connected } ?: installed
+  // After a lost connection the local inventory is the fresher one, and the old denies may
+  // belong to an app that is gone.
+  val live = snapshot?.takeIf { state.connected }
+  val inventory = live?.apps ?: installed
   val rows = remember(inventory, traffic) { firewallTrafficApps(inventory, traffic) }
   // Blocks a restart ended still count: "Blocked only" is where the user looks for them.
   val blocked =
-      remember(snapshot, inventory, state.owned) {
-        AppAccessScope.entries.flatMap { snapshot?.denied(it).orEmpty() }.toSet() +
+      remember(live, inventory, state.owned) {
+        AppAccessScope.entries.flatMap { live?.denied(it).orEmpty() }.toSet() +
             inventory
                 .filter { app -> state.owned.any { sameInstallation(it.identity, app) } }
                 .map { it.uid }

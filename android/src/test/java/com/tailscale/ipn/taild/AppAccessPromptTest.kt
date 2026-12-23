@@ -120,11 +120,14 @@ class AppAccessPromptTest {
   }
 
   @Test
-  fun aRuleFoundAfterARestartIsNotTailDs() {
+  fun aRuleFoundAfterARestartOrAnAbsenceIsNotTailDs() {
     val old = full.copy(boot = 4)
-    assertEquals(
-        AppAccessScopeRow("Existing rule · not owned by TailD", reconcile = old),
-        row(clear.copy(blockedUids = setOf(app.uid)), old)!!.full,
-    )
+    val ended = full.copy(ended = true)
+    for (entry in listOf(old, ended)) {
+      assertEquals(
+          AppAccessScopeRow("Existing rule · not owned by TailD", reconcile = entry),
+          row(clear.copy(blockedUids = setOf(app.uid)), entry)!!.full,
+      )
+    }
   }
 }
