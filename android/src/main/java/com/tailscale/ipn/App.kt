@@ -186,6 +186,7 @@ class App : UninitializedApp(), libtailscale.AppContext, ViewModelStoreOwner {
         getString(R.string.key_expiry_channel_description),
         NotificationManagerCompat.IMPORTANCE_DEFAULT,
     )
+    com.tailscale.ipn.taild.AppAccessPrompt.install(this)
   }
 
   override fun onTerminate() {

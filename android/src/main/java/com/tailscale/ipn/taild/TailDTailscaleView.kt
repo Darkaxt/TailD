@@ -42,6 +42,9 @@ import com.tailscale.ipn.ui.viewModel.MainViewModel
 import com.tailscale.ipn.ui.viewModel.SettingsNav
 import java.time.Instant
 
+/** The Firewall entry of the main navigation. */
+internal const val TAILD_FIREWALL_DESTINATION = 3
+
 /** Native expansion of the inherited app. Connection/login still use its original controls. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -102,8 +105,8 @@ fun TailDTailscaleView(
                 label = { Text("Control D", maxLines = 2) },
             )
             NavigationRailItem(
-                selected = destination == 3,
-                onClick = { destination = 3 },
+                selected = destination == TAILD_FIREWALL_DESTINATION,
+                onClick = { destination = TAILD_FIREWALL_DESTINATION },
                 icon = {
                   Icon(
                       painterResource(R.drawable.taild_brand_shizuwall),
@@ -121,7 +124,7 @@ fun TailDTailscaleView(
             )
           }
       Column(Modifier.weight(1f)) {
-        if (destination != 1 && destination != 3)
+        if (destination != 1 && destination != TAILD_FIREWALL_DESTINATION)
             Text(
                 listOf(
                     "TailD · Tailscale",
@@ -156,7 +159,7 @@ fun TailDTailscaleView(
                   )
               1 -> ActivityHistoryView(App.get().tailDHistory)
               2 -> TailDTransfersView(viewModel)
-              3 -> {
+              TAILD_FIREWALL_DESTINATION -> {
                 val map by viewModel.netmap.collectAsState()
                 val handler = LocalUriHandler.current
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -188,7 +191,7 @@ fun TailDTailscaleView(
               savedDestinations.SaveableStateProvider(destination) {
                 if (destination == 1)
                     ControlDView(App.get().tailDControlD, settingsNav.onNavigateToDNSSettings)
-                else if (destination == 3)
+                else if (destination == TAILD_FIREWALL_DESTINATION)
                     FirewallView(
                         onPreferences = {
                           selected = 4
@@ -306,8 +309,8 @@ fun TailDTailscaleView(
                   },
               )
               NavigationBarItem(
-                  selected = destination == 3,
-                  onClick = { destination = 3 },
+                  selected = destination == TAILD_FIREWALL_DESTINATION,
+                  onClick = { destination = TAILD_FIREWALL_DESTINATION },
                   icon = {
                     Icon(
                         painterResource(R.drawable.taild_brand_shizuwall),

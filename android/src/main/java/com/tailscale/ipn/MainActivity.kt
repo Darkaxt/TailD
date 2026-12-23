@@ -62,6 +62,8 @@ import androidx.navigation.toRoute
 import com.tailscale.ipn.mdm.MDMSettings
 import com.tailscale.ipn.mdm.ShowHide
 import com.tailscale.ipn.taild.AboutRoute
+import com.tailscale.ipn.taild.AppAccessPrompt
+import com.tailscale.ipn.taild.AppAccessTarget
 import com.tailscale.ipn.taild.BugReportRoute
 import com.tailscale.ipn.taild.DNSSettingsRoute
 import com.tailscale.ipn.taild.LoginWithAuthKeyRoute
@@ -76,6 +78,7 @@ import com.tailscale.ipn.taild.PermissionsRoute
 import com.tailscale.ipn.taild.RunExitNodeRoute
 import com.tailscale.ipn.taild.SplitTunnelingRoute
 import com.tailscale.ipn.taild.SubnetRoutingRoute
+import com.tailscale.ipn.taild.TAILD_FIREWALL_DESTINATION
 import com.tailscale.ipn.taild.TaildropDirRoute
 import com.tailscale.ipn.taild.TailnetLockRoute
 import com.tailscale.ipn.taild.UserSwitcherRoute
@@ -155,6 +158,8 @@ class MainActivity : ComponentActivity() {
   private lateinit var viewModel: MainViewModel
   private var deepLinkNavigator: DeepLinkNavigator? = null
   private var pendingDeepLink: Uri? = null
+  private var pendingFirewall: AppAccessTarget? = null
+  private var openFirewall: ((AppAccessTarget) -> Unit)? = null
 
   val permissionsViewModel: PermissionsViewModel by viewModels()
 
@@ -184,6 +189,7 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
 
     pendingDeepLink = deepLinkUri(intent)
+    if (savedInstanceState == null) pendingFirewall = AppAccessPrompt.target(this, intent)
 
     // grab app to make sure it initializes
     App.get()
@@ -328,6 +334,16 @@ class MainActivity : ComponentActivity() {
             introNotYetViewed -> TSLog.d(TAG, "Deep link dropped, intro not viewed: $it")
             !nav.handle(it) -> TSLog.d(TAG, "Deep link handler returned false for $it")
           }
+        }
+        val open: (AppAccessTarget) -> Unit = {
+          navController.popBackStack<MainRoute>(inclusive = false)
+          taildDestination.intValue = TAILD_FIREWALL_DESTINATION
+          App.get().tailDAppAccess.openTarget(it)
+        }
+        openFirewall = open
+        pendingFirewall?.let {
+          pendingFirewall = null
+          if (!introNotYetViewed) open(it)
         }
       }
 
@@ -648,6 +664,9 @@ class MainActivity : ComponentActivity() {
           navController.navigate(MainRoute) { popUpTo<MainRoute> { inclusive = true } }
         }
       }
+    }
+    AppAccessPrompt.target(this, intent)?.let { target ->
+      openFirewall?.invoke(target) ?: run { pendingFirewall = target }
     }
     deepLinkUri(intent)?.let { uri ->
       val nav = deepLinkNavigator

@@ -17,7 +17,12 @@ import kotlinx.serialization.json.Json
 import rikka.shizuku.Shizuku
 
 /** An app the user chose outside the list, for example from a notification. */
-internal data class AppAccessTarget(val packageName: String?, val scope: AppAccessScope? = null)
+internal data class AppAccessTarget(
+    val packageName: String?,
+    val scope: AppAccessScope? = null,
+    // Two taps on the same notification are two requests; copies stay the same one.
+    val id: Any = Any(),
+)
 
 internal data class AppAccessState(
     val status: String =

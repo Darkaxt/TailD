@@ -189,6 +189,8 @@ mobile-data control is absent and a full block still applies, reads back and is 
   older phones keep full blocking only.
 - Ruling: R3 and R4 are added to the accepted set - without them a mobile-data block
   gets stuck at the next app update and silently ends at the next restart.
+- Ruling: `AppAccessView` keeps only the layout the Firewall uses; its variant without traffic
+  had no caller left and is removed instead of split - none.
 - Ruling: every plan finding of the approach audit (#8-#14 and both nits) is accepted; the
   document-size issues #15-#17 are maintenance and are batched into a later change.
 
@@ -198,4 +200,6 @@ mobile-data control is absent and a full block still applies, reads back and is 
 | --- | --- | --- |
 | Probe | done | Table and P1-P8 above (Android 14, 15 and 16) |
 | Approach audit | AUTHORIZE at ee91074 (Fable; round 1 BLOCK at 8820a2b) | #8-#14 resolved; 2 nits taken |
-| S1–S3 | not started | |
+| S1 | done at fdc6c8a5 | AppAccessPolicyTest 10/10; existing UI compiled against it |
+| S2 | done | 52 unit tests, `ktfmtCheck`, `lintVitalRelease`, `assembleDebug` pass; full `lintDebug` is not a gate and only adds style hints here |
+| S3 | not started | |

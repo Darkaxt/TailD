@@ -2,6 +2,7 @@
 package com.tailscale.ipn.taild
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -137,8 +138,9 @@ internal fun firewallTrafficApps(
 internal fun localFirewallApps(context: Context): List<AppAccessIdentity> {
   val pm = context.packageManager
   return pm.getInstalledPackages(
-          if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
-          else PackageManager.GET_SIGNATURES
+          PackageManager.GET_PERMISSIONS or
+              if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
+              else PackageManager.GET_SIGNATURES
       )
       .filter { it.applicationInfo?.uid?.rem(100000)?.let { uid -> uid >= 10000 } == true }
       .groupBy { it.applicationInfo!!.uid }
@@ -164,6 +166,11 @@ internal fun localFirewallApps(context: Context): List<AppAccessIdentity> {
                       info.lastUpdateTime,
                       if (Build.VERSION.SDK_INT >= 28) info.longVersionCode
                       else info.versionCode.toLong(),
+                      system = info.applicationInfo!!.flags and ApplicationInfo.FLAG_SYSTEM != 0,
+                      internet =
+                          info.requestedPermissions
+                              .orEmpty()
+                              .contains(android.Manifest.permission.INTERNET),
                   )
                 },
         )
@@ -187,6 +194,14 @@ internal fun FirewallView(onPreferences: () -> Unit) {
   val listState = rememberSaveableStateHolder()
   val deleted by history.trafficDeletion.collectAsState()
   val recording by history.enabled.collectAsState()
+  val access by app.tailDAppAccess.state.collectAsState()
+  // A notification asks for the list; an open diagnosis would hide it.
+  LaunchedEffect(access.target?.id) {
+    if (access.target != null) {
+      diagnosis = null
+      diagnosisKey = null
+    }
+  }
   LaunchedEffect(until, deleted) {
     snapshot = null
     diagnosis = null

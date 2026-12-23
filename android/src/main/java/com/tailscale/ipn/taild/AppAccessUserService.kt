@@ -157,7 +157,8 @@ class AppAccessUserService @Keep constructor(private val context: Context) :
               val cause = error.cause ?: throw error
               val code = runCatching {
                 cause.javaClass.getField("errorCode").getInt(cause)
-              }.getOrNull()
+              }
+                  .getOrNull()
               if (!missingFirewallChain(cause.javaClass.name, code)) throw error
               false
             }
