@@ -17,63 +17,66 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tailscale.ipn.R
 
-/**
- * What one app row shows. A control is null when it is not offered, true when it removes TailD's
- * block and false when it blocks.
- */
-internal data class AppAccessRowState(
-    val text: String,
-    val pending: AppAccessOwned? = null,
-    val full: Boolean? = null,
-    val mobile: Boolean? = null,
+/** One scope of an app row. [control] removes TailD's block when true and blocks when false. */
+internal data class AppAccessScopeRow(
+    val text: String? = null,
+    val control: Boolean? = null,
+    val reconcile: AppAccessOwned? = null,
 )
 
+/** Both scopes, each with its own state, so trouble with one never hides the other. */
+internal data class AppAccessRowState(
+    val full: AppAccessScopeRow = AppAccessScopeRow(),
+    val mobile: AppAccessScopeRow = AppAccessScopeRow(),
+)
+
+/** Null while the current rules are unknown. */
 internal fun appAccessRow(
     state: AppAccessState,
     app: AppAccessIdentity,
     ownUid: Int,
     ownPackage: String,
-): AppAccessRowState {
-  val snapshot = state.snapshot
-  if (!state.connected || snapshot == null) return AppAccessRowState("Rule unknown")
-  val entries =
-      AppAccessScope.entries.associateWith { scope ->
-        state.owned.singleOrNull { it.isFor(app.uid, scope) }
-      }
-  fun present(scope: AppAccessScope) = app.uid in snapshot.denied(scope)
-  fun mine(scope: AppAccessScope) =
-      entries[scope]?.let { sameInstallation(it.identity, app) } == true
-  val pending =
-      entries.values.filterNotNull().firstOrNull {
-        it.phase != "ACTIVE" || !present(it.scope) || !mine(it.scope)
-      }
-  if (pending != null)
-      return AppAccessRowState(
-          if (pending.phase == "ACTIVE" && mine(pending.scope)) "Block no longer in force"
-          else "Recorded change needs reconciliation",
-          pending,
-      )
-  val full =
-      when {
-        !present(AppAccessScope.ALL) -> null
-        !mine(AppAccessScope.ALL) -> "Existing rule · not owned by TailD"
-        snapshot.chainEnabled -> "TailD block active"
-        else -> "TailD rule present · Android filter inactive"
-      }
-  val mobile =
-      when {
-        !present(AppAccessScope.METERED) -> null
-        mine(AppAccessScope.METERED) -> "Mobile data blocked"
-        else -> "Mobile data rule · not owned by TailD"
-      }
+): AppAccessRowState? {
+  val snapshot = state.snapshot.takeIf { state.connected } ?: return null
   val controllable = app.uid != ownUid && app.packages.none { it.name == ownPackage }
-  fun control(scope: AppAccessScope): Boolean? =
-      present(scope).takeIf { controllable && (!it || mine(scope)) }
-  return AppAccessRowState(
-      listOfNotNull(full, mobile).joinToString("\n").ifEmpty { "No TailD block" },
-      full = control(AppAccessScope.ALL),
-      mobile = if (snapshot.meteredSupported) control(AppAccessScope.METERED) else null,
-  )
+  fun row(scope: AppAccessScope) =
+      scopeRow(snapshot, state, app, scope).let { if (controllable) it else it.copy(control = null) }
+  return AppAccessRowState(row(AppAccessScope.ALL), row(AppAccessScope.METERED))
+}
+
+private fun scopeRow(
+    snapshot: AppAccessSnapshot,
+    state: AppAccessState,
+    app: AppAccessIdentity,
+    scope: AppAccessScope,
+): AppAccessScopeRow {
+  val mobile = scope == AppAccessScope.METERED
+  val name = if (mobile) "Mobile data: " else ""
+  val entry = state.owned.singleOrNull { it.isFor(app.uid, scope) }
+  if (mobile && !snapshot.meteredSupported)
+      return AppAccessScopeRow(entry?.let { "Mobile data: recorded block cannot be inspected now" })
+  val present = app.uid in snapshot.denied(scope)
+  val foreign = "${name}Existing rule · not owned by TailD"
+  if (entry == null)
+      return if (present) AppAccessScopeRow(foreign) else AppAccessScopeRow(control = false)
+  val same = sameInstallation(entry.identity, app)
+  val unsettled = "${name}Recorded change needs reconciliation"
+  return when {
+    entry.phase != "ACTIVE" -> AppAccessScopeRow(unsettled, reconcile = entry)
+    present && !entry.setSince(state.boot) -> AppAccessScopeRow(foreign, reconcile = entry)
+    present && !same -> AppAccessScopeRow(unsettled, reconcile = entry)
+    present ->
+        AppAccessScopeRow(
+            when {
+              mobile -> "Mobile data blocked"
+              snapshot.chainEnabled -> "TailD block active"
+              else -> "TailD rule present · Android filter inactive"
+            },
+            control = true,
+        )
+    same -> AppAccessScopeRow("${name}Block no longer in force", control = false, reconcile = entry)
+    else -> AppAccessScopeRow(unsettled, control = false, reconcile = entry)
+  }
 }
 
 /** A recorded identity that is no longer installed: traffic facts only. */
@@ -107,7 +110,7 @@ private fun TrafficLine(row: FirewallTrafficApp, available: Boolean) {
 internal fun InstalledAppRow(
     row: FirewallTrafficApp,
     app: AppAccessIdentity,
-    access: AppAccessRowState,
+    access: AppAccessRowState?,
     pinned: Boolean,
     enabled: Boolean,
     canReconcile: Boolean,
@@ -151,13 +154,22 @@ internal fun InstalledAppRow(
               style = MaterialTheme.typography.labelMedium,
           )
       TrafficLine(row, trafficAvailable)
-      Text(access.text, style = MaterialTheme.typography.bodySmall)
+      if (access == null) Text("Rule unknown", style = MaterialTheme.typography.bodySmall)
+      else {
+        val scopes = listOf(access.full, access.mobile).filter { it.text != null }
+        if (scopes.isEmpty()) Text("No TailD block", style = MaterialTheme.typography.bodySmall)
+        scopes.forEach { scope ->
+          Text(scope.text!!, style = MaterialTheme.typography.bodySmall)
+          scope.reconcile?.let { entry ->
+            TextButton(onClick = { onReconcile(entry) }, enabled = canReconcile) {
+              Text("Reconcile")
+            }
+          }
+        }
+      }
     }
     IconButton(onClick = onDetails) { Icon(Icons.Default.Info, "Diagnose ${row.label}") }
-    access.pending?.let { entry ->
-      TextButton(onClick = { onReconcile(entry) }, enabled = canReconcile) { Text("Reconcile") }
-    }
-    access.mobile?.let { blocked ->
+    access?.mobile?.control?.let { blocked ->
       IconButton(onClick = { onReview(!blocked, AppAccessScope.METERED) }, enabled = enabled) {
         if (blocked)
             Icon(
@@ -168,7 +180,7 @@ internal fun InstalledAppRow(
         else Icon(painterResource(R.drawable.taild_mobile_data), "Block mobile data for $name")
       }
     }
-    access.full?.let { blocked ->
+    access?.full?.control?.let { blocked ->
       IconButton(onClick = { onReview(!blocked, AppAccessScope.ALL) }, enabled = enabled) {
         if (blocked) Icon(Icons.Default.Check, "Remove TailD block for $name")
         else Icon(painterResource(R.drawable.taild_block), "Block app $name")

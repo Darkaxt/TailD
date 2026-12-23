@@ -2,6 +2,7 @@
 package com.tailscale.ipn.taild
 
 import android.os.Process
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -23,6 +24,7 @@ internal fun AppAccessView(
     onDiagnosis: (FirewallTrafficApp) -> Unit,
 ) {
   val context = LocalContext.current
+  val activity = LocalActivity.current
   val model = remember { App.get().tailDAppAccess }
   val lists = remember { AppListStore(context) }
   val state by model.state.collectAsState()
@@ -31,19 +33,21 @@ internal fun AppAccessView(
   var search by rememberSaveable { mutableStateOf("") }
   var setupDetails by rememberSaveable { mutableStateOf(false) }
   val snapshot = state.snapshot
-  val rows =
-      remember(snapshot?.apps, installed, traffic) {
-        firewallTrafficApps(snapshot?.apps ?: installed, traffic)
-      }
+  // After a lost connection the local inventory is the fresher one.
+  val inventory = snapshot?.apps?.takeIf { state.connected } ?: installed
+  val rows = remember(inventory, traffic) { firewallTrafficApps(inventory, traffic) }
   // Blocks a restart ended still count: "Blocked only" is where the user looks for them.
   val blocked =
-      remember(snapshot, state.owned) {
+      remember(snapshot, inventory, state.owned) {
         AppAccessScope.entries.flatMap { snapshot?.denied(it).orEmpty() }.toSet() +
-            state.owned.map { it.identity.uid }
+            inventory
+                .filter { app -> state.owned.any { sameInstallation(it.identity, app) } }
+                .map { it.uid }
       }
+  val reveal = state.target?.packageName?.takeIf { it == search }
   val apps =
-      remember(rows, search, options, blocked) {
-        arrangeFirewallApps(rows, search, options, blocked)
+      remember(rows, search, options, blocked, reveal) {
+        arrangeFirewallApps(rows, search, options, blocked, reveal)
       }
   val restorable =
       remember(snapshot, state.owned) {
@@ -51,7 +55,7 @@ internal fun AppAccessView(
       }
   DisposableEffect(model) {
     model.open()
-    onDispose { model.close() }
+    onDispose { model.close(recreating = activity?.isChangingConfigurations == true) }
   }
   LaunchedEffect(state.target?.id) { state.target?.packageName?.let { search = it } }
   LazyColumn(
@@ -94,7 +98,7 @@ internal fun AppAccessView(
               pinned = options.pinned(app),
               enabled =
                   state.journalAvailable && !state.busy && state.owned.all { it.phase == "ACTIVE" },
-              canReconcile = !state.busy,
+              canReconcile = state.connected && !state.busy,
               trafficAvailable = traffic != null,
               onDetails = { onDiagnosis(row) },
               onPin = { lists.update { it.togglePin(app) } },
@@ -118,9 +122,8 @@ internal fun AppAccessView(
   AppAccessDialogs(state, model)
 }
 
-/** A notification asked for a review that cannot open yet. */
-internal fun waitingForShizuku(state: AppAccessState) =
-    state.target?.scope != null && !state.connected
+/** A notification led here, and what it asked for needs Shizuku. */
+internal fun waitingForShizuku(state: AppAccessState) = state.target != null && !state.connected
 
 private fun LazyListScope.recordedRules(
     state: AppAccessState,

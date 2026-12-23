@@ -159,6 +159,19 @@ class AppAccessPolicyTest {
   }
 
   @Test
+  fun restoreShowsTheInstalledVersionAndWaitsForPendingOutcomes() {
+    val full = AppAccessOwned(app, "ACTIVE", boot = 7)
+    val updated =
+        app.copy(packages = listOf(app.packages.first().copy(label = "New", updated = 8)))
+    val now = meteredSnapshot().copy(apps = listOf(updated))
+    assertEquals(listOf(full.copy(identity = updated)), restorableAppAccess(now, listOf(full)))
+    val lost = full.copy(scope = metered, phase = "PENDING_BLOCK")
+    assertTrue(restorableAppAccess(now, listOf(full, lost)).isEmpty())
+    assertTrue(full.setSince(7))
+    assertFalse(full.setSince(8))
+  }
+
+  @Test
   fun onlyARefusedChainMeansUnsupported() {
     assertFalse(meteredChainExpected(34))
     assertTrue(meteredChainExpected(35))

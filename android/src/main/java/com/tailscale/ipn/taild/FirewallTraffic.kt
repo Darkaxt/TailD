@@ -200,6 +200,8 @@ internal fun FirewallView(onPreferences: () -> Unit) {
     if (access.target != null) {
       diagnosis = null
       diagnosisKey = null
+      // The app may be newer than the list this screen loaded.
+      installed = withContext(Dispatchers.IO) { localFirewallApps(context) }
     }
   }
   LaunchedEffect(until, deleted) {

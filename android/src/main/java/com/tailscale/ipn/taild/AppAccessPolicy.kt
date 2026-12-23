@@ -94,6 +94,12 @@ internal data class AppAccessOwned(
     val boot: Int? = null,
 ) {
   fun isFor(uid: Int, wanted: AppAccessScope) = identity.uid == uid && scope == wanted
+
+  /**
+   * Whether this entry can own a rule that is in force. A restart clears TailD's rules, so a deny
+   * seen after one was set by something else and the entry is only a wish to restore.
+   */
+  fun setSince(currentBoot: Int) = boot == null || boot == currentBoot
 }
 
 @Serializable
@@ -174,17 +180,27 @@ internal fun appAccessBlockedUids(
   }
 }
 
-/** Recorded blocks of this profile that a restart cleared and that still describe the same apps. */
+/**
+ * Recorded blocks of this profile that a restart cleared, each with the identity installed now, so
+ * a review shows and freezes what will be blocked. Nothing is offered while an outcome is pending.
+ */
 internal fun restorableAppAccess(
     snapshot: AppAccessSnapshot,
     owned: List<AppAccessOwned>,
-): List<AppAccessOwned> = owned.filter { entry ->
-  entry.phase == "ACTIVE" &&
-      entry.identity.profile == snapshot.profile &&
-      entry.identity.uid !in snapshot.denied(entry.scope) &&
-      (entry.scope == AppAccessScope.ALL || snapshot.meteredSupported) &&
-      snapshot.apps.any { sameInstallation(entry.identity, it) }
-}
+): List<AppAccessOwned> =
+    if (owned.any { it.phase != "ACTIVE" }) emptyList()
+    else
+        owned
+            .filter {
+              it.identity.profile == snapshot.profile &&
+                  it.identity.uid !in snapshot.denied(it.scope) &&
+                  (it.scope == AppAccessScope.ALL || snapshot.meteredSupported)
+            }
+            .mapNotNull { entry ->
+              snapshot.apps
+                  .singleOrNull { sameInstallation(entry.identity, it) }
+                  ?.let { entry.copy(identity = it) }
+            }
 
 /** Chain 12 exists from Android 15's Connectivity module; older ones must not even be asked. */
 internal fun meteredChainExpected(sdk: Int): Boolean = sdk >= 35

@@ -26,14 +26,9 @@ internal fun AppAccessDialogs(state: AppAccessState, model: AppAccessModel) {
         onConfirm = model::applyReviewed,
         onDismiss = model::dismiss,
     ) {
-      request.identity.packages.forEach { Text("${it.label}\n${it.name}") }
-      Text("Profile ${request.identity.profile} · UID ${request.identity.uid}")
-      if (request.identity.packages.size > 1) Text("Every app sharing this UID is affected.")
+      AffectedApps(request.identity)
       if (mobile && request.blocked) MobileDataNote()
-      if (!mobile && request.blocked && state.snapshot?.chainEnabled == false)
-          Text(
-              "This first block activates an empty Android app filter. TailD never resets other app rules."
-          )
+      if (!mobile && request.blocked) ActivationNote(state)
       if (request.blocked)
           Text(
               "Restarting the phone ends the block. TailD then offers to restore it.",
@@ -54,10 +49,12 @@ internal fun AppAccessDialogs(state: AppAccessState, model: AppAccessModel) {
     ) {
       entries.forEach { entry ->
         Text(
-            entry.identity.packages.joinToString(" / ") { it.label } +
-                if (entry.scope == AppAccessScope.METERED) "\nMobile data" else "\nAll traffic"
+            if (entry.scope == AppAccessScope.METERED) "Mobile data" else "All traffic",
+            style = MaterialTheme.typography.titleSmall,
         )
+        AffectedApps(entry.identity)
       }
+      if (entries.any { it.scope == AppAccessScope.ALL }) ActivationNote(state)
       if (entries.any { it.scope == AppAccessScope.METERED }) MobileDataNote()
       Text(
           "Rules are set one at a time. If one fails, the rest are left as they are.",
@@ -65,6 +62,21 @@ internal fun AppAccessDialogs(state: AppAccessState, model: AppAccessModel) {
       )
     }
   }
+}
+
+@Composable
+private fun AffectedApps(identity: AppAccessIdentity) {
+  identity.packages.forEach { Text("${it.label}\n${it.name}") }
+  Text("Profile ${identity.profile} · UID ${identity.uid}")
+  if (identity.packages.size > 1) Text("Every app sharing this UID is affected.")
+}
+
+@Composable
+private fun ActivationNote(state: AppAccessState) {
+  if (state.snapshot?.chainEnabled == false)
+      Text(
+          "This first block activates an empty Android app filter. TailD never resets other app rules."
+      )
 }
 
 /** Android's metered flag decides, not the radio: say what that means before anything changes. */

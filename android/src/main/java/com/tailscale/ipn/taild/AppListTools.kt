@@ -31,22 +31,25 @@ private fun AppAccessIdentity.pinKeys() = packages.map { "$profile:${it.name}" }
 /**
  * Applies search and filters, then moves pinned rows first. The incoming order is kept within both
  * groups. Rows of recorded, no longer installed identities have no app facts, so only search and
- * [AppListOptions.blockedOnly] apply to them.
+ * [AppListOptions.blockedOnly] apply to them. The package in [reveal] shows whatever the filters
+ * say, because the user just asked for it.
  */
 internal fun arrangeFirewallApps(
     rows: List<FirewallTrafficApp>,
     search: String,
     options: AppListOptions,
     blockedUids: Set<Int>,
+    reveal: String? = null,
 ): List<FirewallTrafficApp> =
     rows
         .filter { row ->
           val packages = row.current?.packages.orEmpty()
           (row.label.contains(search, true) ||
               packages.any { it.label.contains(search, true) || it.name.contains(search, true) }) &&
-              (!options.blockedOnly || row.current?.uid in blockedUids) &&
-              (!options.hideSystem || packages.isEmpty() || packages.any { !it.system }) &&
-              (!options.hideOffline || packages.isEmpty() || packages.any { it.internet })
+              (packages.any { it.name == reveal } ||
+                  (!options.blockedOnly || row.current?.uid in blockedUids) &&
+                      (!options.hideSystem || packages.isEmpty() || packages.any { !it.system }) &&
+                      (!options.hideOffline || packages.isEmpty() || packages.any { it.internet }))
         }
         .sortedByDescending { row -> row.current?.let(options::pinned) == true }
 

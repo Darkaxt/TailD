@@ -202,13 +202,38 @@ class AppAccessUserService @Keep constructor(private val context: Context) :
 
   @Synchronized
   override fun apply(request: String): String = authorized {
-    require(request.length < 64_000) { "App control request exceeds its budget" }
-    val wanted = json.decodeFromString<AppAccessRequest>(request)
-    val before = snapshot(wanted.identity.profile)
-    require(before.revision == wanted.revision) {
-      "Firewall state changed; refresh and review again"
-    }
-    planAppAccess(before, wanted.identity, wanted.blocked, wanted.owned, ownerUid, wanted.scope)
+    // IllegalArgumentException is the promise that nothing was written; the caller then keeps its
+    // journal. Everything from the first write on reports IllegalStateException instead.
+    val (wanted, before) =
+        rethrowing(::IllegalArgumentException) {
+          require(request.length < 64_000) { "App control request exceeds its budget" }
+          val wanted = json.decodeFromString<AppAccessRequest>(request)
+          val before = snapshot(wanted.identity.profile)
+          require(before.revision == wanted.revision) {
+            "Firewall state changed; refresh and review again"
+          }
+          planAppAccess(
+              before,
+              wanted.identity,
+              wanted.blocked,
+              wanted.owned,
+              ownerUid,
+              wanted.scope,
+          )
+          wanted to before
+        }
+    rethrowing(::IllegalStateException) { write(wanted, before) }
+  }
+
+  private fun <T> rethrowing(kind: (String) -> RuntimeException, action: () -> T): T =
+      try {
+        action()
+      } catch (error: Exception) {
+        val cause = (error as? java.lang.reflect.InvocationTargetException)?.cause ?: error
+        throw kind(cause.message ?: cause.javaClass.simpleName)
+      }
+
+  private fun write(wanted: AppAccessRequest, before: AppAccessSnapshot): String {
     val connectivity = service("connectivity", "android.net.IConnectivityManager\$Stub")
     connectivity.javaClass
         .getMethod(
@@ -248,7 +273,7 @@ class AppAccessUserService @Keep constructor(private val context: Context) :
     ) {
       "App identity changed during apply; outcome needs reconciliation"
     }
-    json.encodeToString(after)
+    return json.encodeToString(after)
   }
 
   override fun destroy() {

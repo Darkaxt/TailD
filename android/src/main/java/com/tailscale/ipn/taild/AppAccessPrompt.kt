@@ -123,10 +123,13 @@ internal object AppAccessPrompt {
             self = name == app.packageName,
             internet = info.requestedPermissions.orEmpty().contains(Manifest.permission.INTERNET),
             installedAt = info.firstInstallTime,
-            blocked = app.tailDAppAccess.journal.entries.any { it.identity.uid == uid },
+            blocked = app.tailDAppAccess.journal.let { journal ->
+                  journal.entries.any { it.identity.uid == uid && it.setSince(journal.boot) }
+                },
         )
     val preferences = preferences(app)
-    val ready = enabled(app) && preferences.getBoolean("configured", false)
+    // Written by the first successful inspection, so a declined setup never prompts.
+    val ready = enabled(app) && preferences.contains("meteredSupported")
     if (!shouldPromptForApp(facts, ready, System.currentTimeMillis())) return
     val label = info.applicationInfo!!.loadLabel(pm).toString()
     val builder =
@@ -136,7 +139,7 @@ internal object AppAccessPrompt {
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
     if (
         meteredChainExpected(Build.VERSION.SDK_INT) &&
-            preferences.getBoolean("meteredSupported", true)
+            preferences.getBoolean("meteredSupported", false)
     )
         builder.addAction(
             0,

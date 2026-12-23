@@ -59,6 +59,15 @@ class AppListToolsTest {
   }
 
   @Test
+  fun aRequestedAppShowsWhateverTheFiltersSay() {
+    val strict = AppListOptions(blockedOnly = true, hideSystem = true)
+    assertEquals(
+        listOf("System"),
+        arrangeFirewallApps(rows, "pkg.System", strict, emptySet(), "pkg.System").map { it.label },
+    )
+  }
+
+  @Test
   fun clearingFiltersKeepsPins() {
     val options = AppListOptions(setOf("0:a"), true, true, true)
     assertTrue(options.filtered)

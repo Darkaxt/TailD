@@ -36,6 +36,7 @@ internal data class AppAccessState(
     val target: AppAccessTarget? = null,
     val error: String? = null,
     val journalAvailable: Boolean = true,
+    val boot: Int = 0,
 )
 
 /** One fixed optional backend, private ownership journal and explicit reviewed operations. */
@@ -51,7 +52,10 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
   @Volatile private var binding = false
   @Volatile private var writing = false
   @Volatile private var service: IAppAccessService? = null
-  private var profile = Process.myUid() / 100_000
+  private val ownProfile = Process.myUid() / 100_000
+  private var profile = ownProfile
+  // The latest target no completed read has served yet.
+  @Volatile private var request: AppAccessTarget? = null
   private val args =
       Shizuku.UserServiceArgs(ComponentName(context, AppAccessUserService::class.java))
           .tag("taild-app-access-v1")
@@ -60,7 +64,7 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
           .processNameSuffix("app_access")
 
   init {
-    mutable.update { it.copy(owned = journal.entries) }
+    mutable.update { it.copy(owned = journal.entries, boot = journal.boot) }
     if (!journal.readable)
         mutable.update {
           it.copy(
@@ -137,20 +141,30 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
     availability()
   }
 
-  fun close() {
+  /** [recreating]: the same screen returns at once, so an unanswered request must survive. */
+  fun close(recreating: Boolean = false) {
+    val current = state.value
+    val unanswered =
+        current.target?.let { target ->
+          val review =
+              current.preview?.takeIf { plan ->
+                plan.blocked && plan.identity.packages.any { it.name == target.packageName }
+              }
+          if (review != null) AppAccessTarget(target.packageName, review.scope) else request
+        }
+    request = unanswered.takeIf { recreating }
     active = false
     Shizuku.removeBinderReceivedListener(received)
     Shizuku.removeBinderDeadListener(dead)
     Shizuku.removeRequestPermissionResultListener(permission)
-    // An unanswered request must not open a review the next time this screen is visited.
-    mutable.update { it.copy(target = null) }
+    // Otherwise it would open a review the next time this screen is visited.
+    mutable.update { it.copy(target = request) }
     if (!writing) disconnect()
   }
 
   /** Shows an app chosen elsewhere; with a scope, its review opens after a fresh readback. */
   fun openTarget(target: AppAccessTarget) {
-    if (target.packageName == null) return
-    profile = Process.myUid() / 100_000
+    request = target
     mutable.update { it.copy(target = target, preview = null, restore = null) }
     refresh()
   }
@@ -246,10 +260,17 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
     refresh()
   }
 
+  /** Serves a request that arrived while another operation was running, with a fresh read. */
+  private fun serveNext(served: AppAccessTarget? = null) {
+    if (active && request != null && request !== served) refresh()
+  }
+
   fun refresh() {
     val backend = service ?: return
+    // Whatever is running calls serveNext when it ends.
     if (state.value.busy) return
-    val target = state.value.target
+    val target = request
+    if (target != null) profile = ownProfile
     mutable.update {
       it.copy(
           busy = true,
@@ -278,10 +299,10 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
                       "Android firewall state inspected. Other network restrictions may also apply.",
               )
             }
-            val wanted = state.value.target
             // A request that arrived during this read may name an app newer than the snapshot.
-            if (wanted?.scope != null) {
-              if (wanted == target) resolveTarget(wanted, result) else refresh()
+            if (target != null && request === target) {
+              request = null
+              resolveTarget(target, result)
             }
           }
         } catch (error: Exception) {
@@ -292,7 +313,7 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
             // Finish the obsolete read, then inspect the new connection once.
             // This is coalescing a real service transition, never replaying a write.
             if (active && service != null) refresh()
-          }
+          } else serveNext(target)
         }
       }
     }
@@ -307,7 +328,10 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
       check(journal.readable && state.value.connected && !state.value.busy && !writing) {
         "Refresh app-control state first"
       }
-      val owned = state.value.owned.singleOrNull { it.isFor(identity.uid, scope) }
+      val owned =
+          state.value.owned.singleOrNull {
+            it.isFor(identity.uid, scope) && it.setSince(journal.boot)
+          }
       check(state.value.owned.all { it.phase == "ACTIVE" }) {
         "Reconcile the pending outcome before another policy change"
       }
@@ -344,16 +368,11 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
     write { backend ->
       var snapshot = state.value.snapshot ?: error("Refresh first")
       entries.forEach { entry ->
-        val current =
-            snapshot.apps.singleOrNull { sameInstallation(entry.identity, it) }
-                ?: error(
-                    "${entry.identity.packages.first().label} changed; refresh and review again"
-                )
-        // One rule at a time; the first failure stops the rest and keeps its own record.
+        // One rule at a time, for exactly the reviewed identities; the first failure stops the rest.
         snapshot =
             send(
                 backend,
-                planAppAccess(snapshot, current, true, null, Process.myUid(), entry.scope),
+                planAppAccess(snapshot, entry.identity, true, null, Process.myUid(), entry.scope),
             )
       }
       snapshot
@@ -363,6 +382,7 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
   /** Journals the intent, sends one change and journals its confirmed outcome. */
   private fun send(backend: IAppAccessService, request: AppAccessRequest): AppAccessSnapshot {
     val uid = request.identity.uid
+    val previous = journal.entries.singleOrNull { it.isFor(uid, request.scope) }
     record(
         uid,
         request.scope,
@@ -372,8 +392,15 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
             request.scope,
         ),
     )
-    val result =
-        json.decodeFromString<AppAccessSnapshot>(backend.apply(json.encodeToString(request)))
+    val reply =
+        try {
+          backend.apply(json.encodeToString(request))
+        } catch (refused: IllegalArgumentException) {
+          // Refused before any write. A pending entry here could later claim someone else's rule.
+          record(uid, request.scope, previous)
+          throw refused
+        }
+    val result = json.decodeFromString<AppAccessSnapshot>(reply)
     record(
         uid,
         request.scope,
@@ -390,6 +417,7 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
   private fun write(changes: (IAppAccessService) -> AppAccessSnapshot) {
     val backend = service ?: return
     if (state.value.busy || writing || !journal.readable) return
+    if (state.value.owned.any { it.phase != "ACTIVE" }) return
     writing = true
     mutable.update { it.copy(busy = true, preview = null, restore = null, error = null) }
     scope.launch {
@@ -403,12 +431,15 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
           failed(error)
           mutable.update {
             it.copy(
-                status = "Change outcome needs reconciliation. Refresh before any further action."
+                status =
+                    if (it.owned.any { entry -> entry.phase != "ACTIVE" })
+                        "Change outcome needs reconciliation. Refresh before any further action."
+                    else "The change was refused and nothing was written. Refresh and try again."
             )
           }
         } finally {
           writing = false
-          if (!active) withContext(Dispatchers.Main) { disconnect() }
+          if (!active) withContext(Dispatchers.Main) { disconnect() } else serveNext()
         }
       }
     }
@@ -429,7 +460,11 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
             // another profile's list, but must be inspected against that identity.
             val snapshot =
                 json.decodeFromString<AppAccessSnapshot>(backend.inspect(identity.profile))
-            val active = identity.uid in snapshot.denied(entry.scope)
+            check(entry.scope == AppAccessScope.ALL || snapshot.meteredSupported) {
+              "Mobile-data rules cannot be inspected right now. The record is kept."
+            }
+            val present = identity.uid in snapshot.denied(entry.scope)
+            val active = present && owned.setSince(journal.boot)
             if (active)
                 require(snapshot.apps.any { sameInstallation(owned.identity, it) }) {
                   "Recorded identity changed. Its rule cannot safely be removed for a different installation. Reconnect after an Android restart to inspect recovery."
@@ -444,12 +479,16 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
                   status =
                       if (active)
                           "Recorded rule is present. Review Remove TailD block to restore access."
+                      else if (present)
+                          "Recorded rule is inactive; the one in force was not set by TailD."
                       else "Recorded rule is inactive; no policy write was sent.",
               )
             }
           }
         } catch (error: Exception) {
           failed(error)
+        } finally {
+          serveNext()
         }
       }
     }

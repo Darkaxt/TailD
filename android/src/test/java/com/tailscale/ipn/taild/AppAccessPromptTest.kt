@@ -35,6 +35,10 @@ class AppAccessPromptTest {
   private val clear =
       AppAccessSnapshot(0, listOf(0), listOf(app), true, emptySet(), meteredSupported = true)
 
+  private val metered = AppAccessScope.METERED
+  private val full = AppAccessOwned(app, "ACTIVE", boot = 5)
+  private val mobile = full.copy(scope = metered)
+
   private fun row(
       snapshot: AppAccessSnapshot?,
       vararg owned: AppAccessOwned,
@@ -42,50 +46,85 @@ class AppAccessPromptTest {
       own: Int = 10500,
   ) =
       appAccessRow(
-          AppAccessState(snapshot = snapshot, owned = owned.toList(), connected = connected),
+          AppAccessState(
+              snapshot = snapshot,
+              owned = owned.toList(),
+              connected = connected,
+              boot = 5,
+          ),
           app,
           own,
           "taild",
       )
 
+  private val offer = AppAccessScopeRow(control = false)
+  private val fullActive = AppAccessScopeRow("TailD block active", control = true)
+  private val mobileActive = AppAccessScopeRow("Mobile data blocked", control = true)
+
   @Test
   fun eachScopeHasItsOwnControl() {
-    val full = AppAccessOwned(app, "ACTIVE")
-    val mobile = AppAccessOwned(app, "ACTIVE", AppAccessScope.METERED)
-    assertEquals(AppAccessRowState("No TailD block", full = false, mobile = false), row(clear))
+    assertEquals(AppAccessRowState(offer, offer), row(clear))
     val both = clear.copy(blockedUids = setOf(app.uid), meteredUids = setOf(app.uid))
-    assertEquals(
-        AppAccessRowState("TailD block active\nMobile data blocked", full = true, mobile = true),
-        row(both, full, mobile),
-    )
+    assertEquals(AppAccessRowState(fullActive, mobileActive), row(both, full, mobile))
     // Removing one leaves the other shown and removable.
     assertEquals(
-        AppAccessRowState("Mobile data blocked", full = false, mobile = true),
+        AppAccessRowState(offer, mobileActive),
         row(both.copy(blockedUids = emptySet()), mobile),
     )
     // A rule TailD did not write offers no removal, and the other control still works.
     assertEquals(
-        AppAccessRowState("Mobile data rule · not owned by TailD", full = false),
+        AppAccessRowState(
+            offer,
+            AppAccessScopeRow("Mobile data: Existing rule · not owned by TailD"),
+        ),
         row(clear.copy(meteredUids = setOf(app.uid))),
     )
-    assertNull("unsupported", row(clear.copy(meteredSupported = false)).mobile)
   }
 
   @Test
   fun nothingIsOfferedWithoutACurrentReadOrForTailDItself() {
-    assertEquals(AppAccessRowState("Rule unknown"), row(null))
-    assertEquals(AppAccessRowState("Rule unknown"), row(clear, connected = false))
-    assertEquals(AppAccessRowState("No TailD block"), row(clear, own = app.uid))
+    assertNull(row(null))
+    assertNull(row(clear, connected = false))
+    assertEquals(AppAccessRowState(), row(clear, own = app.uid))
   }
 
   @Test
-  fun aBlockEndedByARestartIsNotShownAsActive() {
-    val ended = AppAccessOwned(app, "ACTIVE", AppAccessScope.METERED)
-    assertEquals(AppAccessRowState("Block no longer in force", ended), row(clear, ended))
-    val pending = AppAccessOwned(app, "PENDING_BLOCK")
+  fun troubleWithOneScopeLeavesTheOtherVisible() {
+    val pending = mobile.copy(phase = "PENDING_BLOCK")
+    val live = clear.copy(blockedUids = setOf(app.uid))
     assertEquals(
-        AppAccessRowState("Recorded change needs reconciliation", pending),
-        row(clear, pending),
+        AppAccessRowState(
+            fullActive,
+            AppAccessScopeRow(
+                "Mobile data: Recorded change needs reconciliation",
+                reconcile = pending,
+            ),
+        ),
+        row(live, full, pending),
+    )
+    assertEquals(
+        AppAccessRowState(
+            AppAccessScopeRow("Block no longer in force", control = false, reconcile = full),
+            mobileActive,
+        ),
+        row(clear.copy(meteredUids = setOf(app.uid)), full, mobile),
+    )
+    // Chain 12 cannot be read: the record is shown, not treated as gone.
+    assertEquals(
+        AppAccessRowState(
+            fullActive,
+            AppAccessScopeRow("Mobile data: recorded block cannot be inspected now"),
+        ),
+        row(live.copy(meteredSupported = false), full, mobile),
+    )
+  }
+
+  @Test
+  fun aRuleFoundAfterARestartIsNotTailDs() {
+    val old = full.copy(boot = 4)
+    assertEquals(
+        AppAccessScopeRow("Existing rule · not owned by TailD", reconcile = old),
+        row(clear.copy(blockedUids = setOf(app.uid)), old)!!.full,
     )
   }
 }

@@ -91,6 +91,8 @@ private fun FilterMenu(
             IconButtonDefaults.filledIconToggleButtonColors(
                 containerColor = Color.Transparent,
                 contentColor = LocalContentColor.current,
+                checkedContainerColor = MaterialTheme.colorScheme.primary,
+                checkedContentColor = MaterialTheme.colorScheme.onPrimary,
             ),
     ) {
       Icon(
@@ -133,7 +135,10 @@ internal fun FirewallStatus(state: AppAccessState, model: AppAccessModel, setupD
   val uri = LocalUriHandler.current
   val waiting = waitingForShizuku(state)
   Column {
-    if (waiting) Text("Nothing was changed yet. The review opens once Shizuku is connected.")
+    if (waiting && state.target?.scope != null)
+        Text("Nothing was changed yet. The review opens once Shizuku is connected.")
+    else if (waiting && state.target?.packageName == null)
+        Text("The restart ended your blocks. Connect Shizuku to restore them.")
     if (setupDetails || waiting)
         Text(
             state.status,
