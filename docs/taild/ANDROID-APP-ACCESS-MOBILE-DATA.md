@@ -1,6 +1,6 @@
 # TailD Android: mobile-data blocking, new-app prompt, app-list tools
 
-Version 1.0, 2026-12-23. Extends the F0 contract in
+Version 1.1, 2026-12-23 (revised after the approach audit). Extends the F0 contract in
 [TRAFFIC-AUDIT-AND-BLOCKING-SPECIFICATION.md](TRAFFIC-AUDIT-AND-BLOCKING-SPECIFICATION.md)
 and R37 in [ANDROID-EXPANSION-PROPOSAL.md](ANDROID-EXPANSION-PROPOSAL.md). Where this
 document is silent, those contracts hold (ownership journal, preflight, readback, no
@@ -44,9 +44,20 @@ TailD, uses `setMetered(false)` (inherit). App A had the rule, app B did not.
   is not affected.
 - P5. The rules live in kernel maps and are gone after a restart, like chain 8.
 
-Unproven: Samsung and Android 16 builds (no such image here, and no writes are allowed
-on the user's devices). R1's capability check and full readback decide at run time;
-a device that does not support it shows that and changes nothing.
+- P6. Android's own policy code also writes chain 12, yet the rule and the blocking survived
+  every case on Android 15 (module 350820300) and Android 16 (API 36, module 360527520):
+  app to foreground and back, Data Saver on and off, a background-data restriction added
+  and removed, an in-place app update and a force stop. Direct and VPN traffic were checked
+  after each step, with a second uid still passing.
+- P7. Android 14 (API 34, module 340818080) has no chain 12. The getter throws
+  ServiceSpecificException "Invalid firewall chain: 12" (code 22) and the setter
+  IllegalArgumentException; chain 8 works as before.
+- P8. While blocked on a metered network the app's DNS lookups fail as well, so a blocked
+  app also stops appearing in the DNS log there.
+
+Unproven: Samsung builds, because no writes are allowed on the user's devices. R1's
+capability check and full readback decide at run time; a device that does not support it
+shows that and changes nothing.
 
 ## Requirements
 
@@ -58,8 +69,8 @@ a device that does not support it shows that and changes nothing.
   lacks chain 12, the control is absent, the setup panel says so, and full blocking
   works as before.
 - **R2 Honest wording.** The control says "mobile data". The review dialog says that the
-  rule follows Android's metered setting: Wi-Fi marked as metered is blocked too,
-  mobile data marked as unmetered is not, traffic through the TailD VPN is included,
+  rule follows Android's metered setting: metered Wi-Fi, such as a phone hotspot, is
+  blocked too, mobile data marked as unmetered is not, traffic through the TailD VPN is included,
   and after changing a connected Wi-Fi's metered setting it must reconnect (P4).
 - **R3 Blocks survive app updates.** Today an app update changes the recorded
   fingerprint, so a block can neither be removed nor reconciled until a restart.
@@ -71,17 +82,23 @@ a device that does not support it shows that and changes nothing.
   in force and their apps are unchanged (R3), the list offers one "Restore blocks"
   action. Its dialog lists every app and scope; after confirmation each rule goes through
   the normal journaled write, one at a time, stopping at the first failure. Nothing is
-  reapplied without that confirmation.
+  reapplied without that confirmation. Each write stores Android's boot count. When
+  TailD's process starts and active blocks date from an earlier boot, it posts one notice
+  per boot on the R5 channel, saying that the restart ended them and opening the Firewall.
 - **R5 New-app prompt.** When an app that can use the network is installed for this
   user, TailD posts one notification naming it, with "Block mobile data" (when
   supported) and "Block all". Each opens the Firewall with that app's review dialog
-  ready; Apply is still the user's. Tapping the notification body opens the Firewall
+  ready; Apply is still the user's. Several prompts collapse into one notification group.
+  Whether to prompt is decided at delivery, because Android can deliver the event late:
+  the app must still be installed, installed within the last 10 minutes and not already
+  blocked by TailD. Tapping the notification body opens the Firewall
   searched to the app. Updates, TailD itself and apps without the INTERNET permission
   never prompt. The prompt exists only after Shizuku blocking has been set up, has its
   own Android notification channel, and has a switch in the setup panel (on by
   default). It uses a runtime receiver: no background work, no wakeups, no manifest
   receiver; while TailD's process is not running there is no prompt, and the switch says
-  so. If the app is gone or Shizuku is not connected when an action is tapped, the
+  so. The switch row also says when Android's notification permission or the channel is off
+  and opens that setting. If the app is gone or Shizuku is not connected when an action is tapped, the
   Firewall says so and changes nothing.
 - **R6 Pin.** Long press on an app row pins it to the top or unpins it, with an
   accessible long-press action label and a visible pin mark. Pins are per profile and
@@ -103,15 +120,18 @@ a device that does not support it shows that and changes nothing.
   The journal key becomes (uid, scope).
 - `appAccessBlockedUids(lines, scope)` reads either token from one complete dump. The
   service cross-checks every uid with the typed getter on both chains.
-- Capability: `getUidFirewallRule(12, …)` answering. Only an IllegalArgument or
-  UnsupportedOperation refusal means unsupported; any other failure is an error.
+- Capability: below API 35 chain 12 is never called and is unsupported. From API 35,
+  `getUidFirewallRule(12, …)` must answer; IllegalArgument, UnsupportedOperation or a
+  ServiceSpecificException with code 22 (EINVAL) means unsupported. Any other failure is
+  an error.
 - `sameInstallation(old, new)` implements R3 beside the strict fingerprint.
-- `AppAccessPackage` gains `system` and `internet`, from data both inventories already
-  read; neither is in the fingerprint.
-- `AppAccessPrompt.kt`: runtime `PACKAGE_ADDED` receiver, notification, and an explicit
-  immutable `PendingIntent` to `MainActivity` using the existing `taildns://navigate`
-  deep link with `firewall`, package and scope. MainActivity is exported, so another app
-  can send this link: it can only open a review the user must confirm.
+- `AppAccessPackage` gains `system` and `internet`; neither is in the fingerprint. The local
+  inventory additionally requests GET_PERMISSIONS for it.
+- `AppAccessPrompt.kt`: runtime `PACKAGE_ADDED` receiver, notifications, and an explicit
+  immutable `PendingIntent` to `MainActivity`. Its extras carry the package, the optional
+  scope and a random token kept in TailD's private preferences. MainActivity is exported,
+  so it opens the Firewall or a review only when the token matches. The public
+  `taildns://navigate` link is not extended and keeps its navigate-only contract.
 - `AppListTools.kt`: pure ordering and filtering plus the stored pins and filters.
   The row and dialogs move out of `AppAccessView.kt` so no file or function crosses the
   audit size limits.
@@ -120,25 +140,30 @@ a device that does not support it shows that and changes nothing.
 
 | Stage | Requirements | Closes when |
 | --- | --- | --- |
-| S1 Policy, journal, service | R1, R3, R4 model, R9 | Unit tests below; source reconciled |
+| S1 Policy, journal, model, service | R1, R3, R4, R9 | Source compiles with the existing UI (scope defaults to ALL); unit tests below pass |
 | S2 List, dialogs, prompt, routing | R1, R2, R4–R8 | Source reconciled; ktfmt, unit tests, lint and assemble pass |
 | S3 Integrated acceptance and release | all | Emulator run below; audit AUTHORIZE; signed candidate published and verified |
 
 S1 hands S2: `AppAccessSnapshot.meteredSupported/meteredUids`, `AppAccessScope`,
 `AppAccessModel.review(identity, blocked, scope)`, `reviewRestore()`, `target` state for
-R5. Nothing compiles until S1 and S2 are both complete in source, then one build.
+R5. Each stage is built once, when its source is complete.
 
 Unit tests: old-journal decoding; both scopes on one uid are independent; metered block
 ignores chain 8's disabled state; foreign metered deny is not adopted; update keeps
 removal possible while reinstall, signer or package changes refuse; dump parsing per
 scope; restore candidates; pin order; each filter; prompt eligibility (update, self, no
-INTERNET, not set up, switched off).
+INTERNET, not set up, switched off, late delivery, already blocked, already removed);
+capability per API level and refusal type; restart notice once per boot.
 
 Emulator acceptance (Android 15, real Shizuku, the built APK driven through its UI):
-mobile-data block of a real app, traffic refused on mobile data and allowed on Wi-Fi;
-removal; full block still works; app update then removal; emulator restart then Restore;
-real install then each notification action; filter to empty and clear; screenshots at
-360 dp with font scale 1.0 and 1.5.
+in-place upgrade from 1.103.312.67 with a live full block, which stays shown and removable;
+mobile-data block of a real app, traffic refused on mobile data and allowed on Wi-Fi, and
+still refused after foregrounding it and toggling Data Saver; both scopes on one app, with
+traffic checked after removing each; app update then removal; emulator restart, the notice,
+then Restore; real install then each notification action, including a shared-uid app, one
+tap with Shizuku stopped and one after the app is gone; two installs in a row; filter to
+empty and clear; screenshots at 360 dp with font scale 1.0 and 1.5. On Android 14: the
+mobile-data control is absent and a full block still applies, reads back and is removed.
 
 ## Review Focus
 
@@ -161,11 +186,13 @@ real install then each notification action; filter to empty and clear; screensho
   older phones keep full blocking only.
 - Ruling: R3 and R4 are added to the accepted set - without them a mobile-data block
   gets stuck at the next app update and silently ends at the next restart.
+- Ruling: every plan finding of the approach audit (#8-#14 and both nits) is accepted; the
+  document-size issues #15-#17 are maintenance and are batched into a later change.
 
 ## Ledger
 
 | Stage | State | Evidence |
 | --- | --- | --- |
-| Probe | done | Table above |
-| Approach audit | pending | |
+| Probe | done | Table and P1-P8 above (Android 14, 15 and 16) |
+| Approach audit | round 1 BLOCK at 8820a2b, answered by version 1.1 | #8-#14 |
 | S1–S3 | not started | |
