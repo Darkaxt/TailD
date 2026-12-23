@@ -11,6 +11,9 @@ production provider policy or closing desktop B12. Current stage status lives in
 [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md); historical planning language
 below is superseded by this authority and the parity contract below.
 
+The December 23 addition (mobile-data blocking, new-app prompt, app-list tools) is
+specified in [ANDROID-APP-ACCESS-MOBILE-DATA.md](ANDROID-APP-ACCESS-MOBILE-DATA.md).
+
 ## October 21 Firewall traffic and diagnosis
 
 The user authorizes the following integrated update and normal final Android
