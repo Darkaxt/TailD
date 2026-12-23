@@ -4695,3 +4695,15 @@ util/execqueue, plus the December 20 flake.nix-only PR #89) and Android
 No overlay source file or VERSION.txt (1.107.0) changed, so only
 core/module/checksum/overlay-pin constants advance.
 Compact receipts: D:/Projects/TailD-support/maintenance/20261221.
+
+## December 23 upstream maintenance
+Stage10 remains the sole ACTIVE product stage; B12 stays open. Prerequisite
+releases are TailDNS Windows 1.107.0+91/core
+62999efb22deb4ed56f3a8a3e8500884ada9542a (Darkaxt/tailscale PR #92: DERP TLS
+dial closes its connection on failure, zstd coder pooling; plus the December 22
+policy-only PR #91; independently verified) and Android 1.103.312+89/source
+6941d0fc498440c7c858c1b9af7f3a81ab303e69 (core pin only).
+No overlay source file or VERSION.txt (1.107.0) changed, so only
+core/module/checksum/overlay-pin constants advance.
+Audited by Fable at core 62999ef: AUTHORIZE (0 findings fixed, 1 nit declined).
+Compact receipts: D:/Projects/TailD-support/maintenance/20261223.
