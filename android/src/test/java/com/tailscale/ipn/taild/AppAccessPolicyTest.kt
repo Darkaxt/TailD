@@ -1,5 +1,7 @@
 package com.tailscale.ipn.taild
 
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -64,5 +66,117 @@ class AppAccessPolicyTest {
           listOf("sUidOwnerMap:", "Failed to read: permission denied", "sUidPermissionMap:")
       )
     }
+  }
+
+  private val metered = AppAccessScope.METERED
+
+  private fun meteredSnapshot(denied: Set<Int> = emptySet(), blocked: Set<Int> = emptySet()) =
+      snapshot(blocked = blocked).copy(meteredSupported = true, meteredUids = denied)
+
+  @Test
+  fun journalWrittenBeforeScopesDecodesAsFullBlock() {
+    val saved =
+        """[{"identity":{"uid":10123,"packages":[{"name":"test.one","label":"One",""" +
+            """"signers":["cert"],"installed":1,"updated":2,"version":3}]},"phase":"ACTIVE"}]"""
+    val entry = Json.decodeFromString<List<AppAccessOwned>>(saved).single()
+    assertEquals(AppAccessOwned(app, "ACTIVE"), entry)
+    assertEquals(saved, Json.encodeToString(listOf(entry)))
+  }
+
+  @Test
+  fun scopesAreIndependentAndMeteredIgnoresTheOtherChainsState() {
+    // A disabled chain 8 with foreign rules refuses a full block, not a mobile-data block.
+    val base = meteredSnapshot(blocked = setOf(10999))
+    rejected { planAppAccess(base, app, true, null, 10500) }
+    assertEquals(metered, planAppAccess(base, app, true, null, 10500, metered).scope)
+    val both = meteredSnapshot(setOf(app.uid), setOf(app.uid)).copy(chainEnabled = true)
+    val full = AppAccessOwned(app, "ACTIVE")
+    rejected { planAppAccess(both, app, false, full, 10500, metered) }
+    assertFalse(planAppAccess(both, app, false, full.copy(scope = metered), 10500, metered).blocked)
+    // A deny TailD did not set is neither adopted nor removed.
+    rejected { planAppAccess(both, app, true, null, 10500, metered) }
+    rejected { planAppAccess(both, app, false, null, 10500, metered) }
+    rejected { planAppAccess(snapshot(), app, true, null, 10500, metered) }
+  }
+
+  @Test
+  fun updateKeepsABlockRemovableButAnotherInstallationDoesNot() {
+    val one = app.packages.first()
+    val updated = app.copy(packages = listOf(one.copy(updated = 9, version = 9, label = "New")))
+    val now = snapshot(true, setOf(app.uid)).copy(apps = listOf(updated))
+    val owned = AppAccessOwned(app, "ACTIVE")
+    assertFalse(planAppAccess(now, updated, false, owned, 10500).blocked)
+    listOf(
+            updated.copy(packages = listOf(one.copy(installed = 9))),
+            updated.copy(packages = listOf(one.copy(signers = listOf("other")))),
+            updated.copy(packages = listOf(one, one.copy(name = "test.two"))),
+        )
+        .forEach { other ->
+          assertFalse(sameInstallation(app, other))
+          rejected { planAppAccess(now.copy(apps = listOf(other)), other, false, owned, 10500) }
+        }
+  }
+
+  @Test
+  fun readbackSeparatesScopes() {
+    val dump =
+        listOf(
+            "sUidOwnerMap:",
+            "10123 OEM_DENY_2_MATCH PENALTY_BOX_ADMIN_MATCH",
+            "10124 PENALTY_BOX_USER_MATCH",
+            "10125 PENALTY_BOX_ADMIN_MATCH",
+            "sUidPermissionMap:",
+        )
+    assertEquals(setOf(10123), appAccessBlockedUids(dump))
+    assertEquals(setOf(10123, 10125), appAccessBlockedUids(dump, metered))
+    assertNotEquals(meteredSnapshot().revision, meteredSnapshot(setOf(1)).revision)
+  }
+
+  @Test
+  fun onlyClearedRulesOfTheSameAppsAreRestorable() {
+    val full = AppAccessOwned(app, "ACTIVE")
+    val data = full.copy(scope = metered)
+    assertEquals(listOf(full, data), restorableAppAccess(meteredSnapshot(), listOf(full, data)))
+    assertEquals(
+        listOf(full),
+        restorableAppAccess(meteredSnapshot(setOf(app.uid)), listOf(full, data)),
+    )
+    assertEquals(listOf(full), restorableAppAccess(snapshot(), listOf(full, data)))
+    assertTrue(
+        restorableAppAccess(
+                meteredSnapshot(),
+                listOf(
+                    full.copy(phase = "PENDING_BLOCK"),
+                    full.copy(identity = app.copy(uid = 1010123)),
+                    full.copy(
+                        identity =
+                            app.copy(packages = listOf(app.packages.first().copy(installed = 9)))
+                    ),
+                ),
+            )
+            .isEmpty()
+    )
+  }
+
+  @Test
+  fun onlyARefusedChainMeansUnsupported() {
+    assertFalse(meteredChainExpected(34))
+    assertTrue(meteredChainExpected(35))
+    assertTrue(missingFirewallChain("android.os.ServiceSpecificException", 22))
+    assertTrue(missingFirewallChain("java.lang.UnsupportedOperationException", null))
+    assertFalse(missingFirewallChain("android.os.ServiceSpecificException", 5))
+    assertFalse(missingFirewallChain("java.lang.SecurityException", null))
+  }
+
+  @Test
+  fun restartIsReportedOncePerBootAndNeverForAnUpgrade() {
+    val old = AppAccessOwned(app, "ACTIVE", boot = 7)
+    assertEquals(listOf(old), blocksEndedByRestart(listOf(old), 8, 7))
+    assertTrue(blocksEndedByRestart(listOf(old), 8, 8).isEmpty())
+    assertTrue(blocksEndedByRestart(listOf(old), 7, 0).isEmpty())
+    val upgraded = stampBoot(listOf(AppAccessOwned(app, "ACTIVE")), 8)
+    assertEquals(8, upgraded.single().boot)
+    assertTrue(blocksEndedByRestart(upgraded, 8, 0).isEmpty())
+    assertEquals(listOf(old), stampBoot(listOf(old), 8))
   }
 }

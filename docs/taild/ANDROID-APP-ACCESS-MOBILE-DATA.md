@@ -85,6 +85,8 @@ shows that and changes nothing.
   reapplied without that confirmation. Each write stores Android's boot count. When
   TailD's process starts and active blocks date from an earlier boot, it posts one notice
   per boot on the R5 channel, saying that the restart ended them and opening the Firewall.
+  Entries from versions without a boot count get the current one at first load, so an
+  upgrade never causes the notice.
 - **R5 New-app prompt.** When an app that can use the network is installed for this
   user, TailD posts one notification naming it, with "Block mobile data" (when
   supported) and "Block all". Each opens the Firewall with that app's review dialog
@@ -140,7 +142,7 @@ shows that and changes nothing.
 
 | Stage | Requirements | Closes when |
 | --- | --- | --- |
-| S1 Policy, journal, model, service | R1, R3, R4, R9 | Source compiles with the existing UI (scope defaults to ALL); unit tests below pass |
+| S1 Policy, journal, model, service | R1, R3, R4, R9 | Source compiles with the existing UI (scope defaults to ALL); policy, journal and capability tests pass |
 | S2 List, dialogs, prompt, routing | R1, R2, R4–R8 | Source reconciled; ktfmt, unit tests, lint and assemble pass |
 | S3 Integrated acceptance and release | all | Emulator run below; audit AUTHORIZE; signed candidate published and verified |
 
@@ -156,7 +158,8 @@ INTERNET, not set up, switched off, late delivery, already blocked, already remo
 capability per API level and refusal type; restart notice once per boot.
 
 Emulator acceptance (Android 15, real Shizuku, the built APK driven through its UI):
-in-place upgrade from 1.103.312.67 with a live full block, which stays shown and removable;
+in-place upgrade from 1.103.312.67 with a live full block, which stays shown and removable
+without a restart notice;
 mobile-data block of a real app, traffic refused on mobile data and allowed on Wi-Fi, and
 still refused after foregrounding it and toggling Data Saver; both scopes on one app, with
 traffic checked after removing each; app update then removal; emulator restart, the notice,
@@ -194,5 +197,5 @@ mobile-data control is absent and a full block still applies, reads back and is 
 | Stage | State | Evidence |
 | --- | --- | --- |
 | Probe | done | Table and P1-P8 above (Android 14, 15 and 16) |
-| Approach audit | round 1 BLOCK at 8820a2b, answered by version 1.1 | #8-#14 |
+| Approach audit | AUTHORIZE at ee91074 (Fable; round 1 BLOCK at 8820a2b) | #8-#14 resolved; 2 nits taken |
 | S1–S3 | not started | |

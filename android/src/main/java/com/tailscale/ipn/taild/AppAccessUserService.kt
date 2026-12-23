@@ -1,13 +1,16 @@
 // Copyright (c) TailD contributors. SPDX-License-Identifier: BSD-3-Clause
 package com.tailscale.ipn.taild
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import androidx.annotation.Keep
+import java.lang.reflect.InvocationTargetException
 import kotlin.system.exitProcess
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -18,7 +21,9 @@ class AppAccessUserService @Keep constructor(private val context: Context) :
     IAppAccessService.Stub() {
   private val ownerUid = context.applicationInfo.uid
   private val json = Json
-  private val chain = 8 // OEM_DENY_2; never reset or disable a shared system chain.
+  // Never reset or disable a shared system chain; only TailD's own UID rules are written.
+  private val full = AppAccessScope.ALL
+  private val metered = AppAccessScope.METERED
 
   private fun service(name: String, stub: String): Any {
     val binder =
@@ -114,6 +119,8 @@ class AppAccessUserService @Keep constructor(private val context: Context) :
                         info.firstInstallTime,
                         info.lastUpdateTime,
                         info.longVersionCode,
+                        info.applicationInfo!!.flags and ApplicationInfo.FLAG_SYSTEM != 0,
+                        info.requestedPermissions.orEmpty().contains(Manifest.permission.INTERNET),
                     )
                   }
                   .sortedBy { it.name },
@@ -129,11 +136,10 @@ class AppAccessUserService @Keep constructor(private val context: Context) :
     val enabled =
         connectivity.javaClass
             .getMethod("getFirewallChainEnabled", Int::class.javaPrimitiveType)
-            .invoke(connectivity, chain) as Boolean
-    val blocked =
-        appAccessBlockedUids(
-            command("/system/bin/dumpsys", "connectivity", "trafficcontroller", "verbose")
-        )
+            .invoke(connectivity, full.chain) as Boolean
+    val dump = command("/system/bin/dumpsys", "connectivity", "trafficcontroller", "verbose")
+    val blocked = appAccessBlockedUids(dump, full)
+    val meteredBlocked = appAccessBlockedUids(dump, metered)
     val apps = packages(profile)
     // Check the typed API against the complete map for this scope, including permitted UIDs.
     val getRule =
@@ -142,21 +148,46 @@ class AppAccessUserService @Keep constructor(private val context: Context) :
             Int::class.javaPrimitiveType,
             Int::class.javaPrimitiveType,
         )
-    apps.forEach {
-      val rule = getRule.invoke(connectivity, chain, it.uid) as Int
-      check(rule == if (it.uid in blocked) 2 else 1) {
-        "Firewall readback changed or is inconsistent"
+    val meteredSupported =
+        meteredChainExpected(Build.VERSION.SDK_INT) &&
+            try {
+              getRule.invoke(connectivity, metered.chain, ownerUid)
+              true
+            } catch (error: InvocationTargetException) {
+              val cause = error.cause ?: throw error
+              val code = runCatching {
+                cause.javaClass.getField("errorCode").getInt(cause)
+              }.getOrNull()
+              if (!missingFirewallChain(cause.javaClass.name, code)) throw error
+              false
+            }
+    val expected =
+        listOfNotNull(full to blocked, (metered to meteredBlocked).takeIf { meteredSupported })
+    apps.forEach { app ->
+      expected.forEach { (scope, denied) ->
+        val rule = getRule.invoke(connectivity, scope.chain, app.uid) as Int
+        check(rule == if (app.uid in denied) 2 else 1) {
+          "Firewall readback changed or is inconsistent"
+        }
       }
     }
     check(
         enabled ==
             connectivity.javaClass
                 .getMethod("getFirewallChainEnabled", Int::class.javaPrimitiveType)
-                .invoke(connectivity, chain)
+                .invoke(connectivity, full.chain)
     ) {
       "Firewall state changed during readback"
     }
-    return AppAccessSnapshot(profile, users, apps, enabled, blocked)
+    return AppAccessSnapshot(
+        profile,
+        users,
+        apps,
+        enabled,
+        blocked,
+        meteredSupported,
+        if (meteredSupported) meteredBlocked else emptySet(),
+    )
   }
 
   @Synchronized
@@ -176,7 +207,7 @@ class AppAccessUserService @Keep constructor(private val context: Context) :
     require(before.revision == wanted.revision) {
       "Firewall state changed; refresh and review again"
     }
-    planAppAccess(before, wanted.identity, wanted.blocked, wanted.owned, ownerUid)
+    planAppAccess(before, wanted.identity, wanted.blocked, wanted.owned, ownerUid, wanted.scope)
     val connectivity = service("connectivity", "android.net.IConnectivityManager\$Stub")
     connectivity.javaClass
         .getMethod(
@@ -185,23 +216,28 @@ class AppAccessUserService @Keep constructor(private val context: Context) :
             Int::class.javaPrimitiveType,
             Int::class.javaPrimitiveType,
         )
-        .invoke(connectivity, chain, wanted.identity.uid, if (wanted.blocked) 2 else 1)
-    if (wanted.blocked && !before.chainEnabled) {
+        .invoke(connectivity, wanted.scope.chain, wanted.identity.uid, if (wanted.blocked) 2 else 1)
+    val activates = wanted.blocked && wanted.scope == full
+    if (activates && !before.chainEnabled) {
       connectivity.javaClass
           .getMethod(
               "setFirewallChainEnabled",
               Int::class.javaPrimitiveType,
               Boolean::class.javaPrimitiveType,
           )
-          .invoke(connectivity, chain, true)
+          .invoke(connectivity, full.chain, true)
     }
     val after = snapshot(wanted.identity.profile)
-    val expected =
-        if (wanted.blocked) before.blockedUids + wanted.identity.uid
-        else before.blockedUids - wanted.identity.uid
+    fun expected(scope: AppAccessScope) =
+        when {
+          scope != wanted.scope -> before.denied(scope)
+          wanted.blocked -> before.denied(scope) + wanted.identity.uid
+          else -> before.denied(scope) - wanted.identity.uid
+        }
     check(
-        after.blockedUids == expected &&
-            after.chainEnabled == (before.chainEnabled || wanted.blocked)
+        after.denied(full) == expected(full) &&
+            after.denied(metered) == expected(metered) &&
+            after.chainEnabled == (before.chainEnabled || activates)
     ) {
       "Firewall changed during apply; outcome needs reconciliation"
     }

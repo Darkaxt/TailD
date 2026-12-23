@@ -230,7 +230,7 @@ internal fun AppAccessView(
           }
           if (pending)
               TextButton(
-                  onClick = { model.reconcile(owned!!.identity) },
+                  onClick = { model.reconcile(owned!!) },
                   enabled = !state.busy && state.connected,
               ) {
                 Text("Reconcile")
@@ -290,7 +290,7 @@ internal fun AppAccessView(
           style = MaterialTheme.typography.bodySmall,
       )
       TextButton(
-          onClick = { model.reconcile(owned.identity) },
+          onClick = { model.reconcile(owned) },
           enabled = state.connected && !state.busy,
       ) {
         Text("Reconcile recorded rule")

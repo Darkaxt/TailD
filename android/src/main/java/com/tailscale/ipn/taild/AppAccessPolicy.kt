@@ -11,6 +11,15 @@ internal fun appAccessDigest(value: String): String =
       "%02x".format(it)
     }
 
+/** What a TailD rule covers, and the platform firewall chain and readback token behind it. */
+@Serializable
+internal enum class AppAccessScope(val chain: Int, val token: String) {
+  /** OEM_DENY_2: every network. Has a chain-wide on/off state. */
+  ALL(8, "OEM_DENY_2_MATCH"),
+  /** METERED_DENY_ADMIN: networks Android treats as metered, VPN included. Always on. */
+  METERED(12, "PENALTY_BOX_ADMIN_MATCH"),
+}
+
 @Serializable
 internal data class AppAccessPackage(
     val name: String,
@@ -19,6 +28,9 @@ internal data class AppAccessPackage(
     val installed: Long,
     val updated: Long,
     val version: Long,
+    // List filters only; not part of the identity fingerprint.
+    val system: Boolean = false,
+    val internet: Boolean = true,
 )
 
 @Serializable
@@ -38,6 +50,19 @@ internal data class AppAccessIdentity(val uid: Int, val packages: List<AppAccess
         )
 }
 
+/**
+ * The same installation, possibly updated since. A recorded rule stays removable across app
+ * updates; a reinstall, another signer or another package set in the UID is a different app.
+ */
+internal fun sameInstallation(recorded: AppAccessIdentity, current: AppAccessIdentity): Boolean {
+  fun key(identity: AppAccessIdentity) =
+      identity.packages.map { Triple(it.name, it.signers.sorted(), it.installed) }.toSet()
+  return recorded.uid == current.uid &&
+      recorded.packages.isNotEmpty() &&
+      recorded.packages.all { it.signers.isNotEmpty() } &&
+      key(recorded) == key(current)
+}
+
 @Serializable
 internal data class AppAccessSnapshot(
     val profile: Int,
@@ -45,12 +70,31 @@ internal data class AppAccessSnapshot(
     val apps: List<AppAccessIdentity>,
     val chainEnabled: Boolean,
     val blockedUids: Set<Int>,
+    val meteredSupported: Boolean = false,
+    val meteredUids: Set<Int> = emptySet(),
 ) {
   val revision: String
-    get() = appAccessDigest("$chainEnabled:${blockedUids.sorted().joinToString(",")}")
+    get() =
+        appAccessDigest(
+            "$chainEnabled:${blockedUids.sorted().joinToString(",")}:" +
+                "$meteredSupported:${meteredUids.sorted().joinToString(",")}"
+        )
+
+  fun denied(scope: AppAccessScope): Set<Int> =
+      if (scope == AppAccessScope.METERED) meteredUids else blockedUids
 }
 
-@Serializable internal data class AppAccessOwned(val identity: AppAccessIdentity, val phase: String)
+/** A journal entry; entries written before scopes existed decode as full blocks. */
+@Serializable
+internal data class AppAccessOwned(
+    val identity: AppAccessIdentity,
+    val phase: String,
+    val scope: AppAccessScope = AppAccessScope.ALL,
+    // Settings.Global.BOOT_COUNT at the write; rules do not survive a restart.
+    val boot: Int? = null,
+) {
+  fun isFor(uid: Int, wanted: AppAccessScope) = identity.uid == uid && scope == wanted
+}
 
 @Serializable
 internal data class AppAccessRequest(
@@ -58,6 +102,7 @@ internal data class AppAccessRequest(
     val blocked: Boolean,
     val revision: String,
     val owned: AppAccessOwned? = null,
+    val scope: AppAccessScope = AppAccessScope.ALL,
 )
 
 /** Shared preflight in the normal app and privileged boundary. No platform writes here. */
@@ -67,6 +112,7 @@ internal fun planAppAccess(
     blocked: Boolean,
     owned: AppAccessOwned?,
     callerUid: Int,
+    scope: AppAccessScope = AppAccessScope.ALL,
 ): AppAccessRequest {
   require(identity.uid % 100_000 >= 10_000 && identity.uid != callerUid) {
     "This UID cannot be controlled"
@@ -82,26 +128,31 @@ internal fun planAppAccess(
   require(identity.packages.isNotEmpty() && identity.packages.all { it.signers.isNotEmpty() }) {
     "Signing identity is unavailable"
   }
+  require(scope == AppAccessScope.ALL || snapshot.meteredSupported) {
+    "This Android version cannot block mobile data per app"
+  }
+  val present = identity.uid in snapshot.denied(scope)
   if (blocked) {
-    require(identity.uid !in snapshot.blockedUids) {
-      "An existing block is not owned by this change"
-    }
-    require(snapshot.chainEnabled || snapshot.blockedUids.isEmpty()) {
+    require(!present) { "An existing block is not owned by this change" }
+    require(
+        scope != AppAccessScope.ALL || snapshot.chainEnabled || snapshot.blockedUids.isEmpty()
+    ) {
       "The disabled firewall chain has existing rules; activation would change other policy"
     }
   } else {
-    require(owned?.identity?.fingerprint == identity.fingerprint) {
+    require(owned != null && owned.scope == scope && sameInstallation(owned.identity, identity)) {
       "No matching TailD-owned block"
     }
-    require(identity.uid in snapshot.blockedUids) {
-      "The recorded block is already inactive; reconcile first"
-    }
+    require(present) { "The recorded block is already inactive; reconcile first" }
   }
-  return AppAccessRequest(identity, blocked, snapshot.revision, owned)
+  return AppAccessRequest(identity, blocked, snapshot.revision, owned, scope)
 }
 
 /** Strict complete platform map parsing; unsupported/partial dumps never mean an empty chain. */
-internal fun appAccessBlockedUids(lines: List<String>): Set<Int> {
+internal fun appAccessBlockedUids(
+    lines: List<String>,
+    scope: AppAccessScope = AppAccessScope.ALL,
+): Set<Int> {
   val start = lines.indexOfFirst { it.trim() == "sUidOwnerMap:" }
   val end = lines.indexOfFirst { it.trim() == "sUidPermissionMap:" }
   require(start >= 0 && end > start) { "Complete firewall readback is unavailable" }
@@ -118,7 +169,37 @@ internal fun appAccessBlockedUids(lines: List<String>): Set<Int> {
       ) {
         "Unrecognized firewall readback"
       }
-      if ("OEM_DENY_2_MATCH" in parts) add(uid)
+      if (scope.token in parts) add(uid)
     }
   }
 }
+
+/** Recorded blocks of this profile that a restart cleared and that still describe the same apps. */
+internal fun restorableAppAccess(
+    snapshot: AppAccessSnapshot,
+    owned: List<AppAccessOwned>,
+): List<AppAccessOwned> = owned.filter { entry ->
+  entry.phase == "ACTIVE" &&
+      entry.identity.profile == snapshot.profile &&
+      entry.identity.uid !in snapshot.denied(entry.scope) &&
+      (entry.scope == AppAccessScope.ALL || snapshot.meteredSupported) &&
+      snapshot.apps.any { sameInstallation(entry.identity, it) }
+}
+
+/** Chain 12 exists from Android 15's Connectivity module; older ones must not even be asked. */
+internal fun meteredChainExpected(sdk: Int): Boolean = sdk >= 35
+
+/** Whether the platform's refusal says the chain does not exist, as opposed to a failed read. */
+internal fun missingFirewallChain(exceptionClass: String, errorCode: Int?): Boolean =
+    exceptionClass == "java.lang.IllegalArgumentException" ||
+        exceptionClass == "java.lang.UnsupportedOperationException" ||
+        (exceptionClass == "android.os.ServiceSpecificException" && errorCode == 22)
+
+/** Active blocks set before the last restart, unless this boot was already reported. */
+internal fun blocksEndedByRestart(
+    owned: List<AppAccessOwned>,
+    boot: Int,
+    reportedBoot: Int,
+): List<AppAccessOwned> =
+    if (boot <= 0 || boot == reportedBoot) emptyList()
+    else owned.filter { it.phase == "ACTIVE" && it.boot != null && it.boot != boot }
