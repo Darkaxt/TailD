@@ -1,3 +1,14 @@
+## TailD Android 1.103.312.67
+
+- Inherits TailDNS Android 1.103.312+89 with the verified shared core 62999ef
+  (upstream base 1.107.0), covering +91: a relay (DERP) connection whose TLS
+  check fails is now closed instead of left open, and compression coders are
+  pooled with no change in behaviour. Keeps all .52 battery changes (10 s
+  Wi-Fi hold before metered fallback, no remote log upload, 5-minute idle
+  pause). No TailD behaviour changes.
+- Audited by Fable at core 62999ef: AUTHORIZE (0 findings fixed, 1 nit
+  declined).
+
 ## TailD Android 1.103.312.66
 
 - Inherits TailDNS Android 1.103.312+88 with the verified shared core 0997981
