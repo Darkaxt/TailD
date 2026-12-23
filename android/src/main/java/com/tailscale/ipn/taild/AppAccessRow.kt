@@ -40,7 +40,9 @@ internal fun appAccessRow(
   val snapshot = state.snapshot.takeIf { state.connected } ?: return null
   val controllable = app.uid != ownUid && app.packages.none { it.name == ownPackage }
   fun row(scope: AppAccessScope) =
-      scopeRow(snapshot, state, app, scope).let { if (controllable) it else it.copy(control = null) }
+      scopeRow(snapshot, state, app, scope).let {
+        if (controllable) it else it.copy(control = null)
+      }
   return AppAccessRowState(row(AppAccessScope.ALL), row(AppAccessScope.METERED))
 }
 

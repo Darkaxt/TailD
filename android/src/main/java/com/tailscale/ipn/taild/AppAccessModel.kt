@@ -376,7 +376,8 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
     write { backend ->
       var snapshot = state.value.snapshot ?: error("Refresh first")
       entries.forEach { entry ->
-        // One rule at a time, for exactly the reviewed identities; the first failure stops the rest.
+        // One rule at a time, for exactly the reviewed identities; the first failure stops the
+        // rest.
         snapshot =
             send(
                 backend,
@@ -443,7 +444,8 @@ internal class AppAccessModel(context: Context, private val scope: CoroutineScop
                 status =
                     if (it.owned.any { entry -> entry.phase != "ACTIVE" })
                         "Change outcome needs reconciliation. Refresh before any further action."
-                    else "The change was refused. Earlier confirmed changes remain; refresh to inspect them."
+                    else
+                        "The change was refused. Earlier confirmed changes remain; refresh to inspect them."
             )
           }
         } finally {

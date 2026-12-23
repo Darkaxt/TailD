@@ -103,7 +103,9 @@ internal data class AppAccessOwned(
    */
   fun canOwn(currentBoot: Int) = !ended && (boot == null || boot == currentBoot)
 
-  /** Whether an app it was recorded for is still in the UID, given names and first install times. */
+  /**
+   * Whether an app it was recorded for is still in the UID, given names and first install times.
+   */
   fun survivesIn(installed: Map<String, Long>) =
       identity.packages.any { installed[it.name] == it.installed }
 }
@@ -237,5 +239,4 @@ internal fun blocksEndedByRestart(
     reportedBoot: Int,
 ): List<AppAccessOwned> =
     if (boot <= 0 || boot == reportedBoot) emptyList()
-    else
-        owned.filter { it.phase == "ACTIVE" && !it.ended && it.boot != null && it.boot != boot }
+    else owned.filter { it.phase == "ACTIVE" && !it.ended && it.boot != null && it.boot != boot }

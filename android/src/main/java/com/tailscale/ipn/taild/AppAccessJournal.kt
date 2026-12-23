@@ -50,5 +50,8 @@ internal class AppAccessJournal(context: Context) {
 
   /** Replaces the entry of the same UID and scope, or removes it. New entries get this boot. */
   fun record(uid: Int, scope: AppAccessScope, entry: AppAccessOwned?) =
-      save(entries.filterNot { it.isFor(uid, scope) } + listOfNotNull(entry?.copy(boot = entry.boot ?: boot)))
+      save(
+          entries.filterNot { it.isFor(uid, scope) } +
+              listOfNotNull(entry?.copy(boot = entry.boot ?: boot))
+      )
 }
