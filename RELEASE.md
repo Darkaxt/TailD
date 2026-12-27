@@ -49,7 +49,8 @@ release notes, and change this file in place when a step or trap changes.
 3. **TailDNS.** Dispatch workflow 361728677 with `dry_run=false` (by ID; the core workflow's file name
    does not exist there), wait for the checks, merge, tag and verify the same way.
 4. **TailD pin.** Copy `go.mod`, `go.sum` and `go.toolchain.rev` from TailDNS main, update `CORE`,
-   `CORE_MODULE` and `CORE_SUM` in `scripts/taild/core_manifest.py`, and run the suite below. When the
+   `CORE_MODULE` and `CORE_SUM` in `scripts/taild/core_manifest.py`, `PIN` in `core_overlay.py` and
+   `$commit` in `build_connectivity.ps1`, and run the suite below. When the
    upstream base changes, also update the base constant in `core_manifest.py`, `core_overlay.py`,
    `release_signer.py` and their tests. Push this **before** the next step, or
    `test_reviewed_build_pins_match_inherited_module` fails.
