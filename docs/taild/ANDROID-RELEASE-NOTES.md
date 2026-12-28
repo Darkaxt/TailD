@@ -7,6 +7,7 @@
   says so instead of being ignored.
 - Inherits TailDNS Android 1.103.312+90 with the verified shared core 2ab44e9
   (five upstream Go module updates).
+- Audited by Astra 6.3 at bae4a2f: AUTHORIZE (0 findings fixed, 0 declined).
 
 ## TailD Android 1.103.312.69
 
