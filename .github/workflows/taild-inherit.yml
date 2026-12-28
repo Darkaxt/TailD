@@ -45,17 +45,13 @@ jobs:
           git fetch --no-tags taildns main:refs/remotes/taildns/main
           python3 -B scripts/taild/inherit.py --output "$GITHUB_OUTPUT"
       - name: Check merged TailD and inherited contracts
-        env:
-          TAILD_PACKAGE_TEST_OUTPUT: ${{ runner.temp }}/taild-contract-fixtures
         run: |
           set -euo pipefail
-          python3 -m pip install 'cryptography==50.0.2'
           python3 -B -m unittest discover -s scripts/taild -p 'test_*.py' -v
           bash scripts/test-append-taildns-version.sh
           bash scripts/test-taildns-branding.sh
           bash scripts/test-thor-recents-resilience.sh
           bash scripts/test-sync-core-toolchain-rev.sh
-          pwsh -NoProfile -File scripts/test-windows-inplace-upgrade.ps1
       - uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b
         if: steps.merge.outputs.source_changed == 'true' || inputs.inherited_checks == true
         with:
@@ -70,7 +66,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -B scripts/taild/prepare_build_tools.py
-      - name: Verify inherited Android, DNS and shared Windows core without signing
+      - name: Verify inherited Android, DNS and shared core without signing
         if: steps.merge.outputs.source_changed == 'true' || inputs.inherited_checks == true
         run: |
           set -euo pipefail
@@ -88,9 +84,6 @@ jobs:
           (cd android && "$TAILD_GRADLE_BIN" ktfmtCheck test assembleRelease --max-workers=2 --no-parallel '-Dorg.gradle.jvmargs=-Xms512m -Xmx3g' '-Dkotlin.daemon.jvm.options=-Xmx3g' -PVERSION_CODE_BASE="$version_code_base")
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print android/build/outputs/apk/release/android-release-unsigned.apk > "$RUNNER_TEMP/manifest.xml"
           bash scripts/test-thor-recents-resilience.sh "$RUNNER_TEMP/manifest.xml"
-          for command in taildns tailscaled tailscale taildns-ipn taildns-installer; do
-            (cd "$core_dir" && env CGO_ENABLED=0 GOOS=windows GOARCH=amd64 "$go_bin" build -trimpath -o "$RUNNER_TEMP/$command.exe" "./cmd/$command")
-          done
       - name: Preserve exact checked Git candidate
         if: steps.merge.outputs.changed == 'true'
         run: git bundle create "$RUNNER_TEMP/candidate.bundle" HEAD

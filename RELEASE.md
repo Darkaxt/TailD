@@ -13,9 +13,11 @@ release notes, and change this file in place when a step or trap changes.
 | TailD Android (the full product) | `Darkaxt/TailD` | TailDNS, by inheritance | `v<base>.N` |
 
 - Fixes to shared behaviour land in TailDNS or core and are inherited; they are not patched only here.
-- TailD for Windows was retired on 2026-12-15. Do not run `taild-release.yml` or make its
-  signer-bind commit. The Windows client is the core release.
-- `N` only goes up. Read the current values from the published releases, not from a document.
+- TailD for Windows was retired on 2026-12-15 and its source removed. The Windows client is
+  the core release.
+- `N` rises with every release and restarts at 1 when the upstream base changes, in all three
+  repositories; only the Android version code never goes down. The core updater and the TailD
+  publish check compare the base first. Read the current values from the published releases, not from a document.
   The Android base is the frozen `TAILSCALE_BASE_VERSION.txt`, not the validation build's version name.
 - Both Android apps share one package ID and signer, so installing one silently replaces the other.
 - Core has issues disabled; track core work in TailDNS.
@@ -49,11 +51,8 @@ release notes, and change this file in place when a step or trap changes.
 3. **TailDNS.** Dispatch workflow 361728677 with `dry_run=false` (by ID; the core workflow's file name
    does not exist there), wait for the checks, merge, tag and verify the same way.
 4. **TailD pin.** Copy `go.mod`, `go.sum` and `go.toolchain.rev` from TailDNS main, update `CORE`,
-   `CORE_MODULE` and `CORE_SUM` in `scripts/taild/core_manifest.py`, `PIN` in `core_overlay.py` and
-   `$commit` in `build_connectivity.ps1`, and run the suite below. When the
-   upstream base changes, also update the base constant in `core_manifest.py`, `core_overlay.py`,
-   `release_signer.py` and their tests. Push this **before** the next step, or
-   `test_reviewed_build_pins_match_inherited_module` fails.
+   `CORE_MODULE` and `CORE_SUM` in `scripts/taild/core_manifest.py`, and run the suite below. Push
+   this **before** the next step, or `test_reviewed_pin_matches_inherited_module` fails.
 5. **Inherit.** Dispatch `taild-inherit.yml` and wait until it has promoted main before pushing again.
 6. **TailD Android release**, below.
 
@@ -63,7 +62,7 @@ resolution first and then dispatch the candidate, which then only bumps the pin.
 
 ## TailD Android release
 
-1. Raise `TAILD_ANDROID_SEQUENCE.txt` and add a section at the top of
+1. Raise `TAILD_ANDROID_SEQUENCE.txt` (or set it to 1 after a base change) and add a section at the top of
    `docs/taild/ANDROID-RELEASE-NOTES.md`; it becomes the release body.
 2. Get the audit, then push to main.
 3. `gh workflow run taild-android-release.yml -R Darkaxt/TailD --ref main` builds the signed candidate
@@ -79,8 +78,8 @@ resolution first and then dispatch the candidate, which then only bumps the pin.
 
 ## Tests
 
-- `python -B -m unittest discover -s scripts/taild -p 'test_*.py'` with `TAILD_PACKAGE_TEST_OUTPUT`
-  set to a scratch folder. It needs Python 3.14 and `cryptography`; on Windows also `pywin32`.
+- `python -B -m unittest discover -s scripts/taild -p 'test_*.py'` needs only
+  Python 3.14 and Git.
 - `go test ./libtailscale/trafficaudit` runs anywhere. The `libtailscale` package itself needs Android
   cgo and is excluded from CI, so its tests (`nologs_test.go`) do not run there.
 - On a memory-limited machine use `go test -p=1` and `go build -p=1`. Local `go vet` of

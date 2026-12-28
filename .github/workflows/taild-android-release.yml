@@ -50,14 +50,11 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Build exact clean source without signing credentials
-        env:
-          TAILD_PACKAGE_TEST_OUTPUT: ${{ runner.temp }}/taild-contract-fixtures
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
-          python3 -m pip install 'cryptography==50.0.2'
           python3 -B -m unittest discover -s scripts/taild -p 'test_*.py'
           bash scripts/test-append-taildns-version.sh
           bash scripts/test-taildns-branding.sh
@@ -205,19 +202,20 @@ jobs:
           old=int(next(line.split(': ',1)[1] for line in text.splitlines() if line.startswith('Android version code: ')))
           assert meta['version_code']>old
           releases=json.loads(subprocess.check_output(['gh','api','--paginate','repos/'+os.environ['GITHUB_REPOSITORY']+'/releases?per_page=100','--slurp']))
-          def android_sequence(tag):
-            match=re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+(?:\+|\.)([1-9][0-9]*)',tag)
+          # The sequence restarts at 1 with a new upstream base; the version code always rises.
+          def android_version(tag):
+            match=re.fullmatch(r'v([0-9]+)\.([0-9]+)\.([0-9]+)(?:\+|\.)([1-9][0-9]*)',tag)
             assert match, 'Unrecognized historical Android tag'
-            return int(match[1])
+            return tuple(map(int,match.groups()))
+          current=android_version(meta['tag'])
           refs=json.loads(subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/git/matching-refs/tags/v']))
           for ref in refs:
             tag=ref['ref'].removeprefix('refs/tags/')
-            if tag!=meta['tag']: assert meta['taild_sequence']>android_sequence(tag)
+            if tag!=meta['tag']: assert current>android_version(tag)
           for page in releases:
             for release in page:
               if release['draft'] or release['prerelease'] or not release['tag_name'].startswith('v'): continue
-              seq=android_sequence(release['tag_name'])
-              assert meta['taild_sequence']>seq
+              assert current>android_version(release['tag_name'])
               asset=next(a for a in release['assets'] if a['name']=='build.json')
               old=json.loads(subprocess.check_output(['gh','api',asset['url'],'-H','Accept: application/octet-stream']))
               assert meta['version_code']>old['version_code']

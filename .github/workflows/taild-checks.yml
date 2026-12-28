@@ -17,14 +17,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify TailD contracts and inherited lightweight contracts
-        env:
-          TAILD_PACKAGE_TEST_OUTPUT: ${{ runner.temp }}/taild-contract-fixtures
         run: |
           set -euo pipefail
-          python3 -m pip install 'cryptography==50.0.2'
           python3 -B -m unittest discover -s scripts/taild -p 'test_*.py' -v
           bash scripts/test-append-taildns-version.sh
           bash scripts/test-taildns-branding.sh
           bash scripts/test-thor-recents-resilience.sh
           bash scripts/test-sync-core-toolchain-rev.sh
-          pwsh -NoProfile -File scripts/test-windows-inplace-upgrade.ps1

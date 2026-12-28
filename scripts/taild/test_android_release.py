@@ -40,22 +40,24 @@ class AndroidPayloadContract(unittest.TestCase):
             with self.subTest(replacement=replacement), self.assertRaises(AssertionError):
                 release.members(self.apk, self.metadata | replacement)
 
-    def test_publication_guard_preserves_legacy_and_dotted_sequence_history(self):
+    def test_publication_guard_orders_base_before_sequence(self):
         workflow = (release.ROOT / ".github/workflows/taild-android-release.yml").read_text()
         functions = []
         for block in re.findall(r"python3 - <<'PY'\n(.*?)\n          PY", workflow, re.S):
             functions.extend(node for node in ast.parse(textwrap.dedent(block)).body
-                             if isinstance(node, ast.FunctionDef) and node.name == "android_sequence")
+                             if isinstance(node, ast.FunctionDef) and node.name == "android_version")
         self.assertEqual(len(functions), 1)
         namespace = {"re": re}
         exec(compile(ast.Module(body=functions, type_ignores=[]), "publication guard", "exec"), namespace)
-        sequence = namespace["android_sequence"]
-        self.assertEqual(sequence("v1.103.312+35"), 35)
-        self.assertEqual(sequence("v1.103.312.36"), 36)
-        self.assertEqual(sequence("v1.104.0.37"), 37)
+        version = namespace["android_version"]
+        self.assertEqual(version("v1.103.312+35"), (1, 103, 312, 35))
+        # Legacy and dotted tags share one history, counts are numbers, and a new base restarts at 1.
+        ordered = ["v1.103.312+35", "v1.103.312.36", "v1.103.312.99", "v1.103.312.100", "v1.104.0.1"]
+        self.assertEqual(sorted(reversed(ordered), key=version), ordered)
+        self.assertEqual(workflow.count("assert current>android_version("), 2)
         for tag in ["windows-v1.105.0+28", "v1.103.312.0", "v1.103.312.036", "v1.103.312.36.extra"]:
             with self.subTest(tag=tag), self.assertRaises(AssertionError):
-                sequence(tag)
+                version(tag)
 
     def test_signed_metadata_binds_offline_map_bytes(self):
         self.build(wrong_map=True)

@@ -18,7 +18,7 @@ Source and Android release information: https://github.com/Darkaxt/TailD
 Technical package/namespace and protocol names inherited from TailDNS/Tailscale
 are preserved for upgrades and compatibility.
 
-Navigation marks reuse TailD for Windows desktop/src/brand-mark.ts artwork.
+Navigation marks reuse the integrations' own artwork.
 The Control D company symbol retains the four original paths and 44x33 viewport
 from https://controld.com/ (retrieved 2026-10-15). Copyright and trademarks
 CONTROL D, Inc.; used only to identify the integration. Artwork is not declared
@@ -28,7 +28,7 @@ positions and five dimmed dots from the inherited Tailscale web icon (core
 Contributors. Both marks retain their owners' rights; no endorsement is claimed.
 
 Offline Geography map: taild-world-map.json is a projected derivative of the
-Windows world-50m.json country topology from Safing Portmaster commit
+world-50m.json country topology from Safing Portmaster commit
 4e59231aa551697abd4ce85ed1ec7720fac2c3d2, SHA-256
 c8598aca2a616f5fcdda15a95c5ee2d7c2be4ecc30edf67943c79e5ae97ee6e5.
 Retain its upstream GPL-3.0 distribution/source notice; license text is bundled
@@ -36,7 +36,7 @@ as taild-map-license.txt. Original country geography is Natural Earth data,
 public domain: https://www.naturalearthdata.com/about/terms-of-use/ .
 Made with Natural Earth. Static boundaries do not represent network routes or
 device location. Reproduce the projected asset with scripts/taild/android_country_map.mjs
-and the pinned desktop topology. Build-time d3-geo 3.1.1 and topojson-client 3.1.0
+and scripts/taild/android-map/world-50m.json. Build-time d3-geo 3.1.1 and topojson-client 3.1.0
 are ISC-licensed; no JavaScript library, remote map service or copied Portmaster
 renderer code is included in the Android runtime.
 

@@ -4,30 +4,21 @@ TailD expands the inherited TailDNS Android client with native Tailscale device
 views and observations, Control D DNS history and basic management, and a private
 seven-day Dashboard. It follows Android's automatic light/dark theme.
 
-Current release: [1.103.312.40](https://github.com/Darkaxt/TailD/releases/tag/v1.103.312.40)
-([APK](https://github.com/Darkaxt/TailD/releases/download/v1.103.312.40/taild-android.apk)).
-The public package, existing signer, source/core identities and all payload hashes
-were independently verified. In-place upgrade and recovery checks used an isolated
-emulator. The authorized Samsung SM-X910 in-place upgrade from TailDNS +37 also
-preserved its identity, DNS settings and connectivity. Other devices require
-their own deployment evidence.
+Download the newest **TailD Android** release from
+[Releases](https://github.com/Darkaxt/TailD/releases) (asset `taild-android.apk`).
 
-This release includes current inherited core updates, a compact offline Geography
-map, optional Shizuku app control and 24-hour IN/OUT app traffic in Firewall.
-Diagnosis opens hourly charts and destination/DNS tables; Dashboard Applications
-also remains available. Numeric versions
-continue to support ObtainX ordering. Phone/tablet layouts follow automatic system
-light/dark mode.
+TailD includes a compact offline Geography map, optional Shizuku app control and
+24-hour IN/OUT app traffic in Firewall. Diagnosis opens hourly charts and
+destination/DNS tables; Dashboard Applications also remains available.
 
-New Android releases use tags `v<upstream Android base>.<TailD Android sequence>`
+Releases use tags `v<upstream Android base>.<TailD Android sequence>`
 and the same four-component numeric APK versionName without the `v`. This makes
 the TailD sequence participate in ObtainX's version ordering rather than being
 discarded as `+` build metadata. Historical `+34`/`+35` releases remain unchanged.
-Windows releases use `windows-v...` and remain on their existing update channel.
+The sequence restarts at 1 when the upstream base changes.
 Filter Android update tools by release title `^TailD Android ` and the
-`taild-android.apk` asset; do not use the repository's Windows latest-release URL
-as an Android package feed. Enable fallback to older releases so newer Windows
-releases do not hide the latest Android release. Installed-version detection stays
+`taild-android.apk` asset; do not use the repository's latest-release URL,
+which can point to a retired Windows release. Enable fallback to older releases. Installed-version detection stays
 Standard, without pseudo tracking or version trimming. Downloads and update origin belong to
 [Darkaxt/TailD](https://github.com/Darkaxt/TailD/releases).
 
@@ -69,5 +60,5 @@ provides separate coarse OS totals, never added to overlapping VPN counters.
 Firewall uses an optional Shizuku connection for reviewed app/UID block and unblock
 actions, with a private ownership journal and explicit recovery. It never globally
 resets another tool's rules. Neither audit collection nor opening the page enables
-enforcement. Windows auditing/enforcement and remaining cross-platform acceptance
-remain later [R33](TRAFFIC-AUDIT-AND-BLOCKING-SPECIFICATION.md) work.
+enforcement. The full contract is in the
+[traffic and blocking specification](TRAFFIC-AUDIT-AND-BLOCKING-SPECIFICATION.md).

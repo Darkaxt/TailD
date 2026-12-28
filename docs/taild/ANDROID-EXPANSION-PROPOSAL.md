@@ -1,27 +1,18 @@
 # TailD Android specification
 
-Version 1.6, 2026-10-22. Authoritative Android extension to
-[PRODUCT-SPECIFICATION.md](PRODUCT-SPECIFICATION.md), requirement R37.
-The historical filename is retained to preserve existing links.
+Authoritative Android product specification (requirement R37). The historical
+filename is retained to preserve existing links. Project-wide lineage and
+inheritance requirements are in [SPECIFICATION.md](SPECIFICATION.md). Status and
+open work are in the repository's issues, not here.
 
-The October 20 instruction authorizes implementation in TailD, specification
-alignment with the shipped Windows R36 behavior, verification and the normal
-Android release. It does not authorize unrelated device deployment, changing
-production provider policy or closing desktop B12. Current stage status lives in
-[IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md); historical planning language
-below is superseded by this authority and the parity contract below.
+Mobile-data blocking, the new-app prompt and the app-list tools are specified in [ANDROID-APP-ACCESS-MOBILE-DATA.md](ANDROID-APP-ACCESS-MOBILE-DATA.md).
 
-The December 23 addition (mobile-data blocking, new-app prompt, app-list tools) is
-specified in [ANDROID-APP-ACCESS-MOBILE-DATA.md](ANDROID-APP-ACCESS-MOBILE-DATA.md).
+## Firewall traffic and diagnosis
 
-## October 21 Firewall traffic and diagnosis
-
-The user authorizes the following integrated update and normal final Android
-release. Existing blocking, history, privacy, theme and package contracts remain.
+Existing blocking, history, privacy, theme and package contracts remain.
 
 - U8: Firewall is the primary app traffic entry. Show IN and OUT totals
-  per app/shared UID for the last 24 hours. The user's subsequent one-day
-  simplification replaces selectable periods in this view; Dashboard retains its
+  per app/shared UID for the last 24 hours. Periods are not selectable in this view; Dashboard retains its
   own periods. Show a compact clock-hour traffic graph per row and a larger graph
   with accessible hourly values on the diagnosis page. Partial edge hours remain
   within the exact rolling day, local labels include timezone, and graph bytes
@@ -44,8 +35,7 @@ release. Existing blocking, history, privacy, theme and package contracts remain
   that envelope. Preserve duplicate DNS events and truncation/resource accounting.
   Verify fractional-boundary live READ behavior and focused regressions.
 
-- U11: The October 22 design correction replaces the diagnosis event dump with
-  an analysis screen: compact app header and IN/OUT totals, a Vico chart
+- U11: Diagnosis is an analysis screen: compact app header and IN/OUT totals, a Vico chart
   using the already-pinned dependency with separate hourly IN/OUT series,
   local-hour and byte axes, and compact sortable destination and DNS tables.
   Destination totals and relative bars use measured IP traffic only. DNS rows
@@ -64,12 +54,7 @@ text rows and centered 840 dp wide content. Results must retain at least half th
 phone viewport. Verify native navigation, sorting, shared/reused identity, metadata,
 no-backend viewing, live automatic theme, retained upgrade and independent release.
 
-## October 21 review-driven UI refinement
-
-The user's follow-up authorizes acting on the seven recorded layout findings,
-using Huashu critique guidance within the existing native Material design and
-publishing one verified Android update. No direction-selection/manual integration
-checkpoint is added. This is a bounded refinement, not a replacement UI.
+## Layout refinement
 
 - U1: Geography without a binding offers a prominent Select endpoint action
   adjacent to the empty-state explanation. Retry is for an actual query failure.
@@ -102,21 +87,16 @@ Use the existing theme, official marks, rounded search and 4/8/16 dp spacing;
 retain 48 dp interactive targets. Verify the real native UI at phone/tablet,
 portrait/landscape, automatic light/dark and font scale 1.5, including scope
 selection, shared-UID disclosure, detail/coverage expansion and actual SAF export.
-Record before/after captures and reconcile all seven findings. Final delivery
-requires the established exact-source signed candidate, isolated upgrade/recovery
-and independent public APK/package/signer/source/assets verification. Preserve
-physical-device/provider boundaries and unresolved Windows B12/F1/F3.
 
-## Confirmed direction
+## Versioning and product boundary
 
-The October 21 versioning correction replaces Android's `+N` release suffix with
-`.N`: APK versionName is `<upstream Android base>.<TailD Android sequence>` and
+Android APK versionName is `<upstream Android base>.<TailD Android sequence>` and
 the tag is `v<upstream Android base>.<TailD Android sequence>`. The upstream base
-remains the exact three-component inherited Android version. Continue the
-monotonic positive sequence across historical `+N` and new `.N` tags/releases;
-do not rename or replace old releases. Android versionCode must increase beyond
+is the exact three-component inherited Android version. The sequence rises with
+each release and restarts at 1 when the base changes; historical `+N` and `.N`
+releases are not renamed or replaced. Android versionCode always increases beyond
 both prior TailD APKs and the current TailDNS upgrade origin. Keep the package,
-certificate, signed source/core provenance and Windows version/channel unchanged.
+certificate and signed source/core provenance unchanged.
 Acceptance requires the actual signed APK and public tag to agree, successful
 in-place upgrade/recovery in the isolated delivery harness, and ObtainX to offer
 the release while retaining Android-only title/APK filters. Once installed,
@@ -126,28 +106,22 @@ sequence must compare newer. No ObtainX fork or pseudo installed-version trackin
 - Android belongs to **Darkaxt/TailD**, which is an expanded TailDNS derivative.
   Implement TailD-specific Android features in this repository's inherited
   Android client; do not add them to Darkaxt/TailDNS first or create another app.
-- Expand Tailscale representation, basic Control D management and compatible
-  dashboards first. App/IP traffic auditing, equal-weight domain estimates and
-  app blocking are required later on both Windows and Android under
-  [R33's named F1–F3 stages](TRAFFIC-AUDIT-AND-BLOCKING-SPECIFICATION.md).
+- App/IP traffic auditing, equal-weight domain estimates and app blocking are
+  specified in [R33](TRAFFIC-AUDIT-AND-BLOCKING-SPECIFICATION.md).
 - Prefer battery-conscious collection. Do not require an uninterrupted Android
   DNS stream to build historical DNS dashboards.
 - Correctly configured Control D resolvers already identify endpoints/clients.
   Control D records DNS facts server-side; Android reads those facts later.
   DNS ingestion is synchronization, not packet capture or app attribution.
-- Existing README screenshots may remain slightly outdated.
 
-## October 21 Geography correction
+## Geography
 
-The user identified the missing map in the shipped Geography destination. The
-subsequent screenshot feedback requires map-first presentation: only a compact
-endpoint/client row precedes it. Put source/retention text, exact UTC window,
-recording status, country/ASN coverage and explanatory metadata in a collapsed
-Coverage & details section below the map. Keep actionable errors visible. This
-instruction makes an offline native world map required, replacing the earlier
-optional-map wording. Reuse the pinned Windows country dataset and retain its
-source/license notices. No tile service, location permission, WebView or VPN/DNS
-change is needed. The map uses the same immutable endpoint/client/window/revision
+The page is map-first: only a compact endpoint/client row precedes the map. Put
+source/retention text, exact UTC window, recording status, country/ASN coverage and
+explanatory metadata in a collapsed Coverage & details section below it. Keep
+actionable errors visible. The native map works offline from the pinned country
+dataset in `scripts/taild/android-map`, with its source/license notices. No tile
+service, location permission, WebView or VPN/DNS change is needed. The map uses the same immutable endpoint/client/window/revision
 snapshot as country rankings, details and exports. Observed countries are shaded;
 unobserved countries stay neutral. Unknown/unmapped observations remain visible
 and selectable in the country list, and overlapping answer-country groups remain
@@ -163,22 +137,7 @@ in the signed final APK. Acceptance includes native map rendering, country tap -
 exact matching observations/export scope, unknown/empty states and live theme
 transition retaining the current tab/data. No physical-device acceptance is implied.
 
-The traffic assessment is followed by explicit October 21 authority to proceed
-directly into implementation when ready. After Geography closes, implement the
-ShizuWall-style Android app/UID control stage (R33 F0), then Android Tailscale
-measurement (F2), then one integrated verified Android release. Preserve the
-separate unresolved Windows scope/B12 and real-device privilege boundaries.
-R33 owns the detailed identity, counter, DNS, estimation and recovery contracts.
-
-## Source-verified starting point
-
-Implementation baseline: TailD main
-61f96f5836edfb99814260a5e19e59adf0c3c19b, containing verified TailDNS
-84e54804c0fc4b39f5d9a1ce7acaf3593fae316e and shared core
-28b0deb7805710f50689f4aa133ed911f74e504d. Windows reference is the
-verified R36 interface delivered in windows-v1.105.0+27.
-
-## Windows parity and native design contract
+## Native design contract
 
 Reuse the native Compose application and existing VPN/control operations. Phone
 navigation has Tailscale, Control D, Firewall and Dashboard destinations; wide layouts use
@@ -193,11 +152,11 @@ presence stays Unknown. The local device uses its known Android platform even
 when its self-node OS metadata is omitted; remote unknown OS stays unknown. Do
 not repeat owner/account headings in the list: account identity is already
 beside the connection switch. Preserve the pinned-devices heading. Use the same
-official Tailscale and Control D marks as Windows for rail and bottom navigation,
+official Tailscale and Control D marks for rail and bottom navigation,
 with theme-aware tint, unchanged accessible destination labels and bundled notices.
 Show relative Last online and make the exact provider UTC
-timestamp available by tap/long press and accessibility, equivalent to Windows
-hover. Phone rows may wrap; do not require a five-column desktop table on a phone.
+timestamp available by tap/long press and accessibility. Phone rows may wrap; do not
+require a five-column table on a phone.
 Keep addresses, owner, routes, tags, health and capability facts reachable in device
 details. Put the existing VPN switch beside its truthful state; no duplicate This
 device or exit-node card. Put exit-node controls in ordinary Preferences rows,
@@ -224,8 +183,8 @@ accessible icons and a tool Edit icon beside Decision, with no actions column.
 Quick actions consume an explicit user tap and perform fresh binding/event-profile/
 shared-profile checks and verified readback without another transaction popup.
 Only Edit opens the full floating rule editor; it must not shrink the list and
-dismissal preserves query, scroll and focus. The October 20 UI refinement also
-applies the single-inverse-action rule inside Edit: show the draft's current rule
+dismissal preserves query, scroll and focus. The
+single-inverse-action rule applies inside Edit too: show the draft's current rule
 action and only one icon to change it (check for Allow/explicit Bypass, cross for
 Block), with a tooltip, accessible name and 48 dp touch target. Do not display both
 choices for a known action. A supported observation supplies the initial action
@@ -236,7 +195,7 @@ management writes keep their explicit review and confirmation. Unsupported actio
 Dashboard defaults to seven days. DNS counts/outcomes/trends/domains/reasons and
 available answer country/ASN data share exact scopes with drill-down/export.
 Local Tailscale/TailDrop observations are distinct from provider DNS coverage.
-Do not show Windows-only GlassWire/application-byte panels. Source acquisition,
+Source acquisition,
 history freshness and diagnostics belong to About and the dashboard's source
 health view. Background queries survive navigation under the app's existing scope;
 complete panels remain usable and failed panels become Unavailable with explicit
@@ -260,44 +219,27 @@ its selected tab, local data and active VPN; do not hard-code a light or dark th
 | `util/ShareFileHelper.kt`, TailDrop view models | Transfer notifications and Android document-save callbacks exist; recent-recipient preferences are not a durable transfer ledger. |
 | `IPNService.kt`, `App.kt` | Existing VPN/background lifecycle and application coroutine scope. Analytics must never delay VPN connect/disconnect or change explicit disconnect behavior. |
 | `android/build.gradle.kts` | Current package is `io.github.darkaxt.taildns`; Compose, coroutines, Room KTX and Vico chart dependencies already exist. Room dependency alone does not establish an implemented database or compiler setup. |
-| `scripts/taild/{controld,management,live_dns,history,tailscale_activity}.py` | Desktop behavior, provider normalization, safe-write and evidence contracts are reusable references; Windows Python/vault/pipe code is not an Android runtime. |
 | `.github/workflows/taild-inherit.yml` | Existing TailDNS inheritance and inherited Android/core checks must preserve Android-specific TailD changes. |
 
-Live GitHub workflow inventory confirms inherited Android CI, TailDNS validation
-and TailDNS release workflows are disabled in TailD. `fork-release.yml` also
-restricts execution to Darkaxt/TailDNS. At the baseline, TailD delivery was Windows-only. R37 adds the deliberately
-scoped taild-android-release.yml candidate/signing/publication workflow and the
-verified normal Android release v1.103.312+34; inherited workflows remain disabled.
+The inherited Android CI, TailDNS validation and TailDNS release workflows stay
+disabled in TailD; `taild-android-release.yml` builds, signs and publishes TailD.
 
-## Approach choices
+## Architecture
 
-1. **Recommended: native Compose expansion inside TailD Android.** Reuse the
-   installed VPN/client model; implement the required Control D behavior in
-   Kotlin, with local persistence and native mobile charts. Share data meanings,
-   action mappings and synthetic contract fixtures with desktop. This duplicates
-   some implementation across Kotlin/Python but preserves a small Android runtime
-   and avoids inventing a cross-platform backend before it is needed.
-2. **Embed the desktop Angular UI.** Some charts/styles could be reused, but the
-   Windows collector, Python runtime and IPC would still need replacement. A new
-   native bridge plus WebView lifecycle, accessibility and mobile layout work
-   make this less attractive for the requested scope.
-3. **Android as a remote Windows dashboard.** Reuses desktop data and queries but
-   requires an available Windows service, remote API and authentication. It does
-   not provide independent on-device history or the desired integrated client.
+The product is a native Compose expansion inside the TailD Android client: it reuses
+the installed VPN/client model, implements Control D in Kotlin with local persistence
+and native charts, and needs no server, WebView or remote dashboard. Shared Tailscale
+core stays responsible for VPN/DNS behavior; provider management is not added to it.
 
-Keep shared Tailscale core responsible for VPN/DNS behavior. Do not add provider
-management to shared core simply to eliminate a small Kotlin API implementation.
-
-## Proposed user experience and feature scope
+## User experience and feature scope
 
 Use four top-level destinations: **Tailscale**, **Control D**, **Firewall**,
-**Dashboard**. The October 21 user correction gives optional app/UID controls
+**Dashboard**. Optional app/UID controls have
 their own Firewall tab, with the official ShizuWall mark and source/license
 attribution; Dashboard Applications contains traffic metrics and domain details.
 Open on Tailscale Connection. Settings/About remain consistently reachable.
 Use a bottom bar on phones and a rail with list/detail layouts on wider screens.
-Keep the current Android visual language while matching desktop meanings and
-labels; do not shrink a desktop table/sidebar into a phone screen.
+Keep the current Android visual language.
 
 | Area | Android scope |
 | --- | --- |
@@ -312,14 +254,8 @@ labels; do not shrink a desktop table/sidebar into a phone screen.
 | Geography | Provider-supplied DNS-answer country/ASN counts with explicit missing coverage. Offline native country map and ranked country/ASN drill-down are required; preserve licensing, mobile layout and unknowns. |
 | History controls | One opt-in Collect analytics preference, retention, source freshness/coverage, explicit history deletion and scoped private export. Recording off preserves live controls and retained history. |
 
-For A1–A4, omit application bandwidth, process attribution, socket history,
-system-wide traffic totals and GlassWire correlation pages. DNS requests alone
-do not measure bytes, connections or which Android app issued a query. These
-exclusions are delivery ordering, not permanent rejection: the user requested
-app/IP auditing, traffic measurement through the existing Tailscale VPN, DNS
-association with equal-weight ambiguity handling and app blocking afterward.
-R33 records scope, source review, coverage limits and final acceptance for both
-platforms. Do not activate that extension during A1–A4.
+DNS requests alone do not measure bytes, connections or which Android app issued a
+query. Application traffic, attribution and blocking follow R33.
 
 ## Device-aware DNS data flow
 
@@ -358,7 +294,7 @@ visible. Historical synchronization still works without it, and stream events
 must reconcile with later historical facts without double counting. Do not keep
 a permanent stream alive solely to make historical DNS dashboards work.
 
-The initial A1–A4 implementation uses bounded CSV catch-up on opening and explicit
+History uses bounded CSV catch-up on opening and explicit
 refresh; it does not open the optional foreground stream. Returned-window
 checkpoints avoid repeatedly fetching old intervals, while a 15-minute overlap
 reconciles recent observations. Daily request windows split on an explicit local
@@ -366,10 +302,9 @@ response budget/cap, preserving incomplete facts and truthful unknown coverage.
 Recording off permits only a deliberate transient recent read. No polling timer,
 periodic worker or additional foreground service is introduced.
 
-Control D's public CSV guide currently labels automated access organization-only;
-TailD has recorded personal-account access evidence. Verify the actual capability
-again during Android integration, and expose server denial truthfully. No browser
-cookies, scraping, forced permission upgrades or live secret reuse from history.
+Control D's public CSV guide labels automated access organization-only, although
+personal accounts have been observed to work. Expose server denial truthfully. No
+browser cookies, scraping, forced permission upgrades or secret reuse from history.
 
 ## Local observations, storage and Android lifecycle
 
@@ -392,15 +327,13 @@ TailDrop metadata, coverage and binding history. Follow the current Android
 patterns; add only the persistence/DAO/compiler wiring this scope needs. Serialize
 writes, keep queries off the main thread and read consistent query/export
 snapshots. DNS acquisition and chart queries must not hold up VPN operations.
-Reuse meaningful desktop semantic fixtures rather than forcing the Android
-database to imitate Windows history schema/migrations.
 
 Store separate READ/Write token ciphertext protected by an Android Keystore key.
-Do not log tokens, include them in exports/URLs, back them up, or silently copy
-Windows vault contents. A resolver ID is not an API credential. Test key loss,
+Do not log tokens, include them in exports/URLs or back them up.
+A resolver ID is not an API credential. Test key loss,
 credential removal, account changes and process restart without mixing scopes.
 
-Control D management follows the parity contract above: direct incident Allow/
+Control D management follows the design contract above: direct incident Allow/
 Block actions use a fresh, single consumed intent and verified readback; other
 management writes include a preview of all affected endpoints and explicit
 confirmation. Switching account/profile invalidates previews. A lost response
@@ -410,7 +343,7 @@ API management need not require VPN on when Internet connectivity is available.
 
 ## Package, compatibility and delivery
 
-Recommended migration contract: TailD branding/repository/release artifacts with
+TailD keeps its own branding, repository and release artifacts with
 the existing `io.github.darkaxt.taildns` application ID and signing certificate,
 so an authorized upgrade can preserve login, preferences, VPN authorization,
 always-on association, TailDrop URI grants and SleepManager targeting. Verify all
@@ -418,80 +351,36 @@ of these on a real upgrade; source identity alone does not establish continuity.
 Retain connect/disconnect action names and SleepManager's exact package contract.
 Do not rename Kotlin namespaces simply for branding.
 
-The signer must be verifiably available to a protected TailD Android signing job;
-do not regenerate or silently substitute it. This is a delivery prerequisite,
-not permission to regenerate keys or substitute a different identity.
-Preserve independent Windows and Android release identities. Android versionCode
-must exceed installed/public compatible builds, with the true upstream version
-base and explicit TailD sequence. Keep existing TailDNS release selection from
-offering an older or incompatible build after migration. Verify the actual
-installed update-discovery mechanism before selecting its transition behavior.
+Never regenerate or silently substitute the signer. Android versionCode must exceed
+installed/public compatible builds, with the true upstream version base and explicit
+TailD sequence.
 
-Keep inherited TailDNS workflows disabled in TailD. Add a narrowly owned Android
-check/release path when implementation is authorized, preserving inheritance
-contracts and Windows behavior. Independent APK verification must cover package,
-certificate, version/code, ABI/core pin, checksums, notices and release source.
-The authorized implementation includes builds and a verified normal release;
-no schedule expansion or unrelated device installation is implied.
+Independent APK verification must cover package, certificate, version/code, ABI/core
+pin, checksums, notices and release source.
 
-## Required delivery sequence
+## Acceptance
 
-These are integrated slices, not component-only validation milestones. Only one
-may be ACTIVE. Status is maintained in IMPLEMENTATION-PLAN.md.
+Each workflow is verified complete, not by component:
 
-| Stage | Status | Complete workflow and acceptance |
-| --- | --- | --- |
-| A1: Tailscale representation and history | COMPLETE | Live peer -> detail/control -> opt-in observed event -> durable history -> process restart with truthful gap; observed TailDrop outcome/save -> history. Verify phone/tablet rendering, live automatic system theme and preservation of VPN/DNS/SleepManager behavior. |
-| A2: Control D setup, history and basic management | COMPLETE | Explicit device/client resolver binding -> READ inventory/history -> matching Recent DNS facts -> direct incident action or reviewed Edit/management action -> verified provider readback. Cover shared profiles, wrong account, stale intent, unknown outcome, unknown schemas and server denial. |
-| A3: Compatible dashboard and battery lifecycle | COMPLETE | Committed scoped history -> count/trend/domain/geography or local-activity panel -> exact drill-down -> matching private export. Verify backfill/overlap/retention, recording off, visible-only optional stream, process death and delayed work without blocking connection/navigation. |
-| A4: TailD Android distribution and migration readiness | COMPLETE | Clean current-source build -> protected existing signer -> independent APK verification -> isolated in-place upgrade -> retained identity/data/VPN/TailDrop/SleepManager contracts -> compatible recovery/update transition -> normal published Android release and independent public asset verification. Real-device continuity requires its actual evidence and is never inferred from CI or an emulator. |
+| Workflow | Acceptance |
+| --- | --- |
+| A1: Tailscale representation and history | Live peer -> detail/control -> opt-in observed event -> durable history -> process restart with truthful gap; observed TailDrop outcome/save -> history. Verify phone/tablet rendering, live automatic system theme and preservation of VPN/DNS/SleepManager behavior. |
+| A2: Control D setup, history and basic management | Explicit device/client resolver binding -> READ inventory/history -> matching Recent DNS facts -> direct incident action or reviewed Edit/management action -> verified provider readback. Cover shared profiles, wrong account, stale intent, unknown outcome, unknown schemas and server denial. |
+| A3: Dashboard and battery lifecycle | Committed scoped history -> count/trend/domain/geography or local-activity panel -> exact drill-down -> matching private export. Verify backfill/overlap/retention, recording off, process death and delayed work without blocking connection/navigation. |
+| A4: Distribution and migration | Clean current-source build -> protected existing signer -> independent APK verification -> isolated in-place upgrade -> retained identity/data/VPN/TailDrop/SleepManager contracts -> compatible recovery -> normal published release and independent public asset verification. Real-device continuity requires its actual evidence and is never inferred from CI or an emulator. |
 
-Required tracked deferrals: F1 (Windows app/IP audit and weighted domains), F2
-(Android equivalent) and F3 (explicit app blocking on both), owned by
-[R33](TRAFFIC-AUDIT-AND-BLOCKING-SPECIFICATION.md#named-stages-and-tracked-deferrals).
-They begin only after the preceding desktop/Android acceptance prerequisites;
-they do not excuse any incomplete A1–A4 criterion or authorize implementation now.
+Focused contract tests should cover normalization, exact counts, state changes and
+safe writes. Never substitute fixture results for real provider reads. Use an
+isolated test policy or an exact recoverable confirmed action for writes, not a
+silent production probe. Report fixture evidence separately from provider evidence.
 
-Develop each slice as a complete feature before its acceptance validation. Focused
-contract tests should cover normalization, exact counts, state changes and safe
-writes. Real provider reads and any real test mutation need the applicable scoped
-authority; never substitute fixture results for them. Use an isolated test policy
-or exact recoverable confirmed action for writes, not a silent production probe.
-
-October 20 live-verification scope: the user selected an existing device/profile and
-directed read-only verification with the saved Windows READ credential. Verify
-Android's actual inventory, binding, policy and history reads against that target.
-Keep management mutation/reconciliation acceptance in the isolated HTTPS fixture;
-do not create provider resources or change that production profile to prove the write path.
-Report fixture management evidence separately from real provider read evidence.
-
-Use the installed Gradle build gate and required memory profile for Windows
-Gradle verification. Validate the actual served native Compose UI at compact
-phone and wide/tablet sizes, large text, keyboard/TalkBack and state changes.
+Validate the actual served native Compose UI at compact phone and wide/tablet sizes, large text, keyboard/TalkBack and state changes.
 Preserve existing Android TV connectivity; do not accidentally ship a broken
-inherited TV variant or broaden this proposal into a TV analytics redesign.
+inherited TV variant or add a TV analytics redesign.
 
-## Feasibility and effort assessment
+## Smart exit-node trigger (evaluated, not planned for implementation)
 
-Tailscale representation is the smallest increment because the notifier, status
-models, controls and native UI are present. Durable event history and TailDrop
-receipt semantics add real work beyond changing labels.
-
-Control D management/history is the largest new product area: Android credentials,
-API normalization, exact endpoint/client binding, provider capabilities and write
-reconciliation need implementation and real integration proof. Dashboard queries
-and charts follow those verified facts; no packet interceptor is required.
-
-Android lifecycle and signing/migration are the largest acceptance risks. Treat
-this as several integrated development slices, not a quick WebView/reskin task.
-The plan is technically credible without a new server, firewall, root permission
-or desktop dependency. No calendar-duration promise is inferred from inspection.
-
-## October 21 smart exit-node trigger evaluation
-
-The user requests evaluation for a subsequent Windows and Android update, not
-activation during the current Geography/F0/F2 implementation. The intended
-behavior is an opt-in extension of exit-node selection: use the prioritized
+The idea is an opt-in extension of exit-node selection: use the prioritized
 eligible exit node when away from its Internet egress, and suspend only the exit
 route when already sharing that egress. Tailscale remains connected. This is
 distinct from upstream `auto:any`, which chooses a recommended exit node.
@@ -508,13 +397,6 @@ exclude TailD's whole package, enable global bypass, rebind the process, or turn
 off the VPN to measure an address. The existing per-app split-tunnel exclusion
 could support a separately excluded helper, but no helper is needed merely to
 obtain this native socket capability. Preserve administrator restrictions.
-
-The pinned Windows core already uses `net/netns/netns_windows.go` to bind sockets
-to a default interface outside Tailscale WinTun. Evaluate a narrow probe through
-the existing owning daemon/native boundary, with explicit physical-interface and
-IPv4/IPv6 binding when testing additional eligible interfaces. Do not assume the
-existing default-interface dialer exposes arbitrary interface priority or add a
-privileged service solely for this feature.
 
 The proposed decision records pair a stable exit-node identity with fresh direct
 egress observations and the actual active underlying network generation. Probe
@@ -549,31 +431,18 @@ Required evaluation/acceptance cases are: an active exit node while a protected
 probe still reports direct egress; home/away transitions; two simultaneous
 underlying networks with different priorities; Wi-Fi/mobile handover; IPv4-only,
 IPv6-only and dual stack; shared NAT/CGNAT; stale/offline peers; captive portal and
-probe failure; manual override, managed policy and restart recovery. Verify both
-Windows and Android with actual route/readback evidence before claiming delivery.
-This evaluation adds no ACTIVE implementation stage and does not authorize live
-routing changes on the user's devices.
+probe failure; manual override, managed policy and restart recovery. Verify with
+actual route/readback evidence.
 
 References: [Android socket protection](https://developer.android.com/reference/android/net/VpnService#protect(int)),
 [network-specific sockets](https://developer.android.com/reference/android/net/Network#bindSocket(java.net.Socket)),
-[Windows interface socket options](https://learn.microsoft.com/en-us/windows/win32/winsock/ipproto-ip-socket-options),
 and [upstream automatic exit nodes](https://tailscale.com/docs/features/exit-nodes/auto-exit-nodes).
 
-## Evidence and external references
+## External references
 
-- Local `android/build.gradle.kts`, `MainActivity.kt`, `App.kt`, `IPNService.kt`,
-  `ui/notifier/Notifier.kt`, `ui/localapi/Client.kt`, `ui/model/IpnState.kt`,
-  `ui/model/Tailcfg.kt`, TailDrop view models and `util/ShareFileHelper.kt`.
-- Desktop `SPECIFICATION.md`, `PRODUCT-SPECIFICATION.md`, `IMPLEMENTATION-PLAN.md`,
-  `CONTROL-D-READS.md`, `POLICY-READS.md` and `TAILSCALE-ACTIVITY.md`.
-- `SleepManager/docs/taildns-support/SPECIFICATION.md` and its actual package policy.
 - [Control D device/client resolver identity](https://docs.controld.com/docs/device-clients).
 - [Control D CSV history API and limits](https://docs.controld.com/docs/how-to-export-logs-to-csv).
 - [Control D rule actions](https://docs.controld.com/reference/post_profiles-profile-id-rules).
 - [Android VPN lifecycle and one active VPN per profile](https://developer.android.com/develop/connectivity/vpn).
 - [Android Keystore](https://developer.android.com/privacy-and-security/keystore).
 - [Android foreground service requirements](https://developer.android.com/develop/background-work/services/fgs/service-types).
-
-The original October 16 investigation was read-only apart from this document.
-Subsequent implementation and verification evidence belongs in the execution
-ledger; the planning inspection is not acceptance evidence.
