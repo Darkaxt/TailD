@@ -1,3 +1,13 @@
+## TailD Android 1.103.312.70
+
+- Accounts: a long press on any account in the list, the current one included,
+  offers "Remove from this device". Removing the current account signs this
+  phone out of it; its custom DNS setting goes with it.
+- The list updates at once after a removal, and a failed removal or switch
+  says so instead of being ignored.
+- Inherits TailDNS Android 1.103.312+90 with the verified shared core 2ab44e9
+  (five upstream Go module updates).
+
 ## TailD Android 1.103.312.69
 
 - Firewall diagnosis: the DNS "Blocked" column now counts the replies your DNS
