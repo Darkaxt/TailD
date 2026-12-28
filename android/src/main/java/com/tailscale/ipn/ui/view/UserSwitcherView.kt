@@ -71,6 +71,7 @@ fun UserSwitcherView(
 
   val users by userSwitcherViewModel.loginProfiles.collectAsStateWithLifecycle()
   val currentUser by userSwitcherViewModel.loggedInUser.collectAsStateWithLifecycle()
+  val currentUserKnown by userSwitcherViewModel.currentProfileKnown.collectAsStateWithLifecycle()
   val netmapState by userSwitcherViewModel.netmap.collectAsStateWithLifecycle()
   val showErrorDialog by userSwitcherViewModel.errorDialog.collectAsStateWithLifecycle()
 
@@ -95,6 +96,7 @@ fun UserSwitcherView(
               showErrorDialog = showErrorDialog,
               users = users.orEmpty(),
               currentUser = currentUser,
+              currentUserKnown = currentUserKnown,
               nextUserId = nextUserId,
               menuForProfileId = menuForProfileId,
           ),
@@ -104,7 +106,7 @@ fun UserSwitcherView(
         nextUserId = profile.ID
         userSwitcherViewModel.switchProfile(profile) { result ->
           if (result.isFailure) {
-            userSwitcherViewModel.showErrorDialog(ErrorDialogType.LOGOUT_FAILED)
+            userSwitcherViewModel.showErrorDialog(ErrorDialogType.SWITCH_USER_FAILED)
             nextUserId = null
           } else {
             userSwitcherNav.onNavigateHome()
@@ -112,8 +114,8 @@ fun UserSwitcherView(
         }
       },
       removeProfile = { profile ->
+        menuForProfileId = null
         userSwitcherViewModel.deleteProfile(profile) { result ->
-          menuForProfileId = null
           result.onFailure {
             userSwitcherViewModel.showErrorDialog(ErrorDialogType.REMOVE_PROFILE_FAILED)
           }
@@ -244,6 +246,7 @@ private data class UserSwitcherUIState(
     val showErrorDialog: ErrorDialogType?,
     val users: List<IpnLocal.LoginProfile>,
     val currentUser: IpnLocal.LoginProfile?,
+    val currentUserKnown: Boolean,
     val nextUserId: String?,
     val menuForProfileId: ProfileID?,
 )
@@ -310,7 +313,8 @@ private fun UserSwitcherScreen(
                 profile = user,
                 isTv = isTv,
                 actionState = actionState,
-                onClick = if (isCurrent) null else ({ switchProfile(user) }),
+                onClick =
+                    if (isCurrent || !state.currentUserKnown) null else ({ switchProfile(user) }),
                 onLongClick = { setProfileMenu(user.ID) },
             )
             if (state.menuForProfileId == user.ID) {
@@ -389,6 +393,7 @@ private fun UserSwitcherViewPreview() {
                 showErrorDialog = null,
                 users = listOf(user1, user2),
                 currentUser = user1,
+                currentUserKnown = true,
                 nextUserId = "1",
                 menuForProfileId = null,
             ),
