@@ -48,6 +48,10 @@ class UserSwitcherViewModel(
   private val _loggedInUser = MutableStateFlow<IpnLocal.LoginProfile?>(null)
   val loggedInUser: StateFlow<IpnLocal.LoginProfile?> = _loggedInUser
 
+  // A null loggedInUser means logged out only once this is true.
+  private val _currentProfileKnown = MutableStateFlow(false)
+  val currentProfileKnown: StateFlow<Boolean> = _currentProfileKnown
+
   private val _loginProfiles = MutableStateFlow<List<IpnLocal.LoginProfile>?>(null)
   val loginProfiles: StateFlow<List<IpnLocal.LoginProfile>?> = _loginProfiles
 
@@ -56,6 +60,9 @@ class UserSwitcherViewModel(
   val errorDialog: StateFlow<ErrorDialogType?> = _errorDialog.asStateFlow()
 
   private var selfNodeUserId: UserID? = null
+
+  // Only the newest load may update the list: an older one can still hold a removed profile.
+  private var loadGeneration = 0L
 
   init {
     viewModelScope.launch { dataSource.state.collect { loadProfiles() } }
@@ -72,17 +79,25 @@ class UserSwitcherViewModel(
   }
 
   private fun loadProfiles() {
+    val generation = ++loadGeneration
     dataSource.loadProfiles(
         scope = viewModelScope,
         onProfiles = { result ->
-          result
-              .onSuccess { _loginProfiles.value = it }
-              .onFailure { TSLog.e(tag, "Error loading profiles: ${it.message}") }
+          if (generation == loadGeneration) {
+            result
+                .onSuccess { _loginProfiles.value = it }
+                .onFailure { TSLog.e(tag, "Error loading profiles: ${it.message}") }
+          }
         },
         onCurrentProfile = { result ->
-          result
-              .onSuccess { _loggedInUser.value = if (it.isEmpty()) null else it }
-              .onFailure { TSLog.e(tag, "Error loading current profile: ${it.message}") }
+          if (generation == loadGeneration) {
+            result
+                .onSuccess {
+                  _loggedInUser.value = if (it.isEmpty()) null else it
+                  _currentProfileKnown.value = true
+                }
+                .onFailure { TSLog.e(tag, "Error loading current profile: ${it.message}") }
+          }
         },
     )
   }
@@ -117,6 +132,11 @@ class UserSwitcherViewModel(
       completionHandler: (Result<String>) -> Unit,
   ) {
     dataSource.deleteProfile(viewModelScope, profile) { result ->
+      result.onSuccess {
+        // Do not wait for the reload: it can fail and leave a removed account to switch to.
+        _loginProfiles.value = _loginProfiles.value?.filterNot { it.ID == profile.ID }
+        if (_loggedInUser.value?.ID == profile.ID) _loggedInUser.value = null
+      }
       loadProfiles()
       completionHandler(result)
     }
