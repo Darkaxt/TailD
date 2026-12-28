@@ -103,6 +103,13 @@ REVIEWED_RECONCILIATIONS = {
             'a8dfea0b41fb09d2718fef244a94eaf0abdf7e82',
             'a561f925e7d4e56c9fd1654d406c2f11f534c2e3'),
     },
+    # TailDNS rewrote its fork status in README.md; TailD keeps its own README.
+    'eb94d65e8b6983fc01f0f0a958c453160bfe5107': {
+        'README.md': (
+            '05dafe023bad83ccd174218346e5e62d0f175404',
+            '7e6ee8bab852c6f7ee782a005f785286368bc53c',
+            '95b32762e86c9368a4770a7f5354d316c2c7563a'),
+    },
 }
 
 DEPENDENCIES_UPSTREAM = '65f924c48a8181d8bb753b1ef9790349b3b30130'

@@ -49,7 +49,9 @@ release notes, and change this file in place when a step or trap changes.
    lightweight tag through the API (`gh api repos/<repo>/git/refs`), wait for the Windows release
    and verify it.
 3. **TailDNS.** Dispatch workflow 361728677 with `dry_run=false` (by ID; the core workflow's file name
-   does not exist there), wait for the checks, merge, tag and verify the same way.
+   does not exist there), wait for the checks, merge, tag and verify the same way. Before the tag,
+   rewrite `docs/local-dns-override/RELEASE-NOTES.md` on main for this version: the release page
+   publishes that file as it is.
 4. **TailD pin.** Copy `go.mod`, `go.sum` and `go.toolchain.rev` from TailDNS main, update `CORE`,
    `CORE_MODULE` and `CORE_SUM` in `scripts/taild/core_manifest.py`, and run the suite below. Push
    this **before** the next step, or `test_reviewed_pin_matches_inherited_module` fails.
