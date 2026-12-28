@@ -1,74 +1,18 @@
 # Local DNS override — authoritative specification
 
-2026-11-12 bounded maintenance repair: capture43171244622 has only a fork workflow
-conflict. Policy restoration resolves every Git stage, so the strict core-pin
-resolver must not be invoked with an empty conflict set. Verify the immutable
-active MERGE_HEAD, restore exact fork workflow policy, and run source resolution
-only when unmerged stages remain. Keep the resolver's accepted paths/blob triples
-unchanged; unknown source conflicts must still abort. Real Git regression covers
-workflow-only, clean, owned-module and unknown-source cases with both parent
-identities and preserved policy/source. Require exact refreshed GitHub checks and
-normal signed releases. No device, settings, credentials or provider-policy action.
+This document holds required behavior only. Releases and their notes are on GitHub, open work is in the issues, and earlier revisions are in the Git history.
 
-2026-11-10 bounded maintenance repair: updater42770719738 refuses canonical
-67ca022e because a fork-owned workflow and AppContext conflict accompany the
-owned module pins. Restore fork workflow policy before source reconciliation;
-resolve only the exact reviewed common/fork/upstream interface blob triple.
-Preserve ReadPrivateDNSProviderJSON and SetPrivateDNSObservation, while adopting
-canonical's removal of GetPlatformDNSConfig in favor of serialized network-state
-callbacks. All unknown conflicts and changed blob identities remain fatal. Verify
-synthetic fail-closed regressions and the actual saved Git merge, then require
-GitHub's exact-candidate Android/core checks before promotion and normal release.
-No settings, credentials, device or provider-policy change is authorized here.
-Trusted candidate42771662026 exposed an incomplete first resolution: constructing
-the whole interface from canonical source dropped the non-conflicting fork method
-Application.NotifyPrivateDNSChanged, breaking its Kotlin binding. Resolve only
-the exact reviewed conflict hunk in Git's already-merged file. Preserve every
-outside member byte-for-byte; regression and real Git proof must cover the
-Application callback as well as both AppContext observer methods before retrying
-the exact-candidate build. Never promote the failed ee61abcd candidate.
+Ordinary transport outages prioritize connectivity: the shared core's [encrypted outage recovery specification](https://github.com/Darkaxt/tailscale/blob/main/docs/dns-outage-recovery.md) takes precedence over the no-other-provider rule in R08, for eligible default-route queries only.
 
-2026-10-11 authorized amendment: ordinary transport outages now prioritize
-connectivity. The shared-core [encrypted outage recovery specification](https://github.com/Darkaxt/tailscale/blob/main/docs/dns-outage-recovery.md)
-supersedes R08's prior no-other-provider rule for eligible default-route queries
-only. Missing/unsupported Android settings, specific routes and management gates
-are unchanged. This is implementation authorization, not a claim that an APK has
-been released or installed.
+Decisions behind the requirements:
 
-Version: 2.9. Date: 2026-09-23. Status: **Stage 12 COMPLETE**. Beacon now runs the independently implemented TailDNS Windows tray and matching current-core daemon/CLI/resolver set from the independently verified public `windows-v1.103.0+18` release. The signed TailDNS update provider is active through the tray's existing update preference; the real `+17` to `+18` unattended transition preserved the service path, machine identity, addresses, Tailnet Lock signer, resolver state, tray connectivity, public DNS and MagicDNS, and a replay correctly made no changes. The tray uses the exact preserved official multi-resolution icon resources, and the user's real taskbar confirmation shows the native transparent background without the former black pixelated tile. The existing task-attached promotion monitor was updated in place to require dependency-ordered core, signed Windows and Android releases plus independent verification. Stage 9 remains BLOCKED only on the target Fold's current ADB disconnection. Stages 3–8 and 10–12 are complete; Stages 1 and 2 remain parked only on the explicitly disclosed validation gaps.
-
-Revision 2.9 records completion of R22. Core PR [18](https://github.com/Darkaxt/tailscale/pull/18) fixed service-to-interactive-session tray launch at the owning Windows token boundary and produced independently verified release [windows-v1.103.0+17](https://github.com/Darkaxt/tailscale/releases/tag/windows-v1.103.0%2B17). Core PR [19](https://github.com/Darkaxt/tailscale/pull/19) embedded the exact connected, disconnected, exit-node-online and exit-node-offline icon groups extracted from Beacon's preserved official `tailscale-ipn.exe` SHA-256 `5CB12834487A18C7356995BE33AA12ED59D9F533B9DC134069C0DCA42D44B133`; release run [35795113173](https://github.com/Darkaxt/tailscale/actions/runs/35795113173) published and independently verified [windows-v1.103.0+18](https://github.com/Darkaxt/tailscale/releases/tag/windows-v1.103.0%2B18) from exact core `57351e8a9724e157cd1b2f2cdba0009717f1e8e7`. Beacon's updater consumed the signed manifest, replaced all four payloads transactionally, retained `C:\Program Files\Tailscale\tailscaled.exe` as the automatic service path, kept node `nCPRwrVksn11CNTRL`, addresses `100.97.195.70`/`fd7a:115c:a1e0::ca01:c347` and signer `tlpub:ff4a7450ab477743b42ebef7f9c84f706a4b7b76ac36714a176eae9a39f2f523`, and left the backend Running with public and MagicDNS resolution passing. `AutoUpdate.Check` and `AutoUpdate.Apply` are true; replay rejected the current manifest as not newer without changing the deployment record, service or tray processes. The existing heartbeat `monitor-taildns-upstream-updates`, daily at 08:30 UTC, now requires exact-head core promotion, a signed and independently verified Windows release, then exact-core Android promotion and signed release; it performs no device deployment and stays quiet while current.
-
-Revision 2.8 records the real Beacon deployment and removes the final proprietary-GUI compatibility assumption. Public Windows release `windows-v1.103.0+5`, produced from core `c36f8860764ec2654bb854012dfe0041bfb9e725` by GitHub run `35742696688`, was independently verified before installation. Beacon reports `VERSION_SHORT=1.103.0` and `VERSION_LONG=1.103.0-taildns.5`; its original node ID `nCPRwrVksn11CNTRL`, addresses, DNS name and Tailnet Lock signer remained unchanged. The default `Tailscale` service path stayed `C:\Program Files\Tailscale\tailscaled.exe`; all four installed payload hashes match the signed deployment record; Wintun and the retained official GUI match their original hashes; and the read-only hosts file retained SHA-256 `0F3B44BB6C1E5AA31E526959C4C98A57DE8A9CDB7FF72F9FE6A5008D900C50F3`, attributes `33` and length `127816`. The official startup link was removed, the TailDNS per-machine startup command was installed, the old GUI stopped, and supervisor PID `13724` replaced deliberately killed tray child PID `38616` with PID `7768`. The resolver reports the supplied Control D endpoint configured and applied; public DNS, self MagicDNS, `ayn-thor` and `ayn-thor.tail94fa2c.ts.net` resolved correctly, and a real tailnet ping reached Thor through DERP. Official automatic update checks and application remain disabled pending Stage 12.
-
-Revision 2.7 records the user's correction that the official Windows GUI is not mandatory and must not force TailDNS onto an older daemon solely for binary compatibility. The requirement is feature-complete Windows control and reliable per-user tray lifecycle, not preservation of a proprietary executable. TailDNS may retain the official GUI during migration, but final Windows activation uses an independently branded tray client and the current matching TailDNS daemon/CLI. Missing official-menu behavior is a blocker; a command-line-only replacement or a presentation-only icon is insufficient.
-
-Revision 2.6 records the Stage 11 native installer and Windows release evidence. Core commit `2f687b68643c1d96bfe1eb152d4b21beaf6c4490` produced public release `windows-v1.102.4+3` in GitHub run `35648271621`. The isolated signing job did not check out or execute repository code; it enforced the tag/schema/platform/source/file-set/size/hash contract, matched the protected Ed25519 private key to the configured public key, signed the manifest, verified the signature, and published. Independent public download reverified release checksums, signature, manifest payload hashes/sizes, exact source commit, `VERSION_SHORT=1.102.4`, `VERSION_LONG=1.102.4-taildns.3`, embedded public key and UAC resource. The executables are truthfully `NotSigned` by Authenticode. The first two immutable tags produced no release: `+1` exposed an incorrect daemon-output assertion and `+2` exposed ambient VCS dirtiness; both root causes were corrected before `+3`. The source and release workflow are integrated and pushed on core `main` through `0fb348a4c`. Real installer replay still requires one accepted UAC elevation and is not claimed complete.
-
-Revision 2.5 records the successful Windows compatibility proof and the user's requirement to retain automatic updates through the TailDNS project. The proprietary GUI `1.102.4` failed against a newer `1.103.312` daemon even when the CLI matched; an exact `v1.102.4` shared-core backport with TailDNS changes succeeded after replacing both daemon and matching CLI while preserving the official GUI, driver, service path and state. R21 is corrected to that proven boundary. R22 requires a TailDNS update provider rather than a URL-only redirect of Tailscale's built-in Windows updater, whose metadata, MSI layout, version grammar and Authenticode contract are Tailscale-specific. The TailDNS provider must consume a signed project manifest, preserve the exact upstream GUI/core compatibility line, perform transactional rollback, and integrate with the already-authorized GitHub promotion and task monitor.
-
-Revision 2.0 records the ObtainX/Obtainium update failure caused by the non-standard Android version name `VERSION_SHORT-taildns.N`. TailDNS releases now append the fork sequence as the standard numeric build component `VERSION_SHORT+N`; the corresponding GitHub tag is `vVERSION_SHORT+N`. Product identity remains TailDNS in the package, application, repository, release title and artifacts. Existing installations already classified as pseudo versions require one direct in-place installation of the corrected public APK; subsequent `+N` releases must compare automatically. This migration fact must be documented rather than hidden by increasing the upstream Tailscale version.
-
-Revision 1.9 records the Fold validation showing that Android Automatic Private DNS and the saved Control D provider were readable and worked once Follow Android was selected, but the enabled empty-manual presentation allowed **Use local default resolver** to submit first and receive a backend HTTP 400. R19 requires the UI to prevent that invalid submission while keeping source selection explicit, autosaved and reversible.
-
-Revision 1.8 records the user's correction that the final Thor replacement must survive AYN Launcher's Clear all behavior without the rooted Guard. R18 requires TailDNS activities to stay out of Recents on Android so the vendor launcher has no TailDNS task to force-stop, while preserving normal launcher/settings access, Always-on VPN operation and the selected Control D follow configuration. This must be solved at the task-visibility boundary, not with a restart watchdog or privileged whitelist mutation.
-
-Revision 1.7 records the user's correction that the fork product is TailDNS, not an app still presented as Tailscale. R17 requires TailDNS naming across the public repository and user-visible app/release identity while retaining technically required upstream namespaces, protocol terminology, URLs, licenses, copyrights and attribution.
-
-Revision 1.6 records the user's correction that GitHub already owns upstream detection and candidate validation. The scheduled Codex task owns the remaining outcome: consume exact passing results, merge the validated core and Android candidates in dependency order, create the next signed release, independently verify it, and repair failures. A passing current candidate must not be parked indefinitely as a supposed safety measure.
-
-Revision 1.5 records the user's explicit delivery instruction to complete deployment and test what can be tested rather than stopping on an unavailable edge case. This changes verification gating, not required product behavior: inaccessible IPv6/captive-portal variants and a tool-prohibited device-input action become disclosed validation gaps, not release blockers. No untested path may be described as tested, and the original Thor Guard scenarios remain required where they can be exercised on Thor.
-
-Revision 1.4 records the user's correction that Tailscale settings autosave. Local-resolver switches must commit immediately; there is no global Save DNS setting button. Manual URL text commits on keyboard Done with backend validation, not on each partially typed character. Explicitly selecting manual mode with no saved endpoint leaves the local override disabled until configured and enabled; an unusable source while follow remains selected still fails closed.
-
-Revision 1.3 records the user's explicit test-scope change: automated device validation uses Thor only; the user will test the full release on the Samsung phone. Samsung pre-release observation is no longer an acceptance prerequisite. Root may be used for diagnostics and test setup on Thor, but the application must still work without privileged grants. Other requirements are unchanged.
-
-Revision 1.2 records the user's authorization to implement, establish GitHub signing, and publish a proper release. R15 adds signed release delivery; R16 adds upstream auto-update and current-task monitoring only after validation. The historical documentation-only boundaries below describe the earlier delivery, not a revocation of this authorization. Live device changes remain subject to the explicit safety boundaries in R10 and R14.
-
-Revision 1.1 adds R12–R14: native Android DNS reliability fixes intended to make Thor Tailscale DNS Guard unnecessary. It also corrects R02 to automatic propagation (not manual import), records the ordinary-app access test, and clarifies the transport work required by R08. No feature implementation is authorized by this documentation revision.
+- The product is TailDNS, not an app presented as Tailscale (R17).
+- Local-resolver settings autosave; there is no global save button. Manual text commits on keyboard Done, not on each character (R09, R19).
+- The app survives a launcher's "Clear all" by staying out of Recents, not through a watchdog (R18).
+- The fork count is the numeric build component `+N` after the unchanged upstream version, so updaters can compare it (R20).
+- The proprietary Windows client is not required and must not hold the daemon on an older version (R21).
 
 Owner repository: the public Darkaxt TailDNS fork of `tailscale/tailscale-android`.
-Related documents: [evaluation and evidence](EVALUATION.md), [implementation stages](IMPLEMENTATION-PLAN.md).
 
 ## 1. Objective and delivery boundary
 
@@ -76,7 +20,7 @@ Let a user explicitly choose a device-local DNS-over-HTTPS default resolver whil
 
 On Android, an opt-in follow mode automatically propagates the saved system provider into Tailscale. Independently, fix native Android DNS/service lifecycle defects so the rooted Thor Guard is unnecessary for its demonstrated failure scenarios. The Guard is diagnostic history, not an implementation template or a component to improve.
 
-The feature covers Android and a Windows shared-core/tray path. Android delivery is established; the Windows current-core tray, transactional installer, signed public release, fork-aware client updater and guarded upstream automation are implemented and verified on Beacon.
+The feature covers Android and a Windows shared-core/tray path. Android delivery is established; the Windows current-core tray, transactional installer, signed public release, fork-aware client updater and guarded upstream automation are implemented and verified on the Windows PC.
 
 This specification controls behavior and acceptance. A plan or implementation cannot weaken it. Changes require an explicit specification revision that identifies the changed requirements.
 
@@ -248,17 +192,17 @@ Acceptance: R12–R13 defects are fixed, the recorded repeatability/observation 
 
 Establish an independent persistent Android signing identity and package/update identity before installing the fork for acceptance tests. Preserve the official app and its credentials; do not overwrite it or reuse unrelated application signing keys. Store private signing material only in protected local storage and GitHub encrypted secrets, never repository content, artifacts, logs or pull-request jobs. Record the public certificate fingerprint. Make artifact version codes deterministic and monotonically increasing for published updates.
 
-A tag-bound GitHub workflow must test the exact Android/core revisions, build the production APK, sign it with the pinned identity, verify package/version/certificate, generate checksums and publish a clearly branded release with source provenance and known limitations. Preserve the upstream-derived Tailscale `VERSION_SHORT` exactly; TailDNS releases must append only the monotonic fork subversion as the standard numeric build component `+N` to form the APK version name and release tag. Never manufacture a higher Tailscale version for a fork release. Restrict signing/release permissions to trusted release execution; untrusted pull requests must never receive secrets. Preserve the identity for future updates and document recovery without disclosing secrets. Account for the Windows deliverable's packaging, license and integrity evidence. Publish a signed update manifest and verify its pinned public identity before trusting Windows payload hashes. Do not describe manifest signing as Authenticode and do not imply Authenticode signing if no certificate exists.
+A tag-bound GitHub workflow must test the exact Android/core revisions, build the production APK, sign it with the pinned identity, verify package/version/certificate, generate checksums and publish a clearly branded release with source provenance and known limitations. Preserve the upstream-derived Tailscale `VERSION_SHORT` exactly; TailDNS releases must append only the fork release count as the standard numeric build component `+N` to form the APK version name and release tag. Never manufacture a higher Tailscale version for a fork release. Restrict signing/release permissions to trusted release execution; untrusted pull requests must never receive secrets. Preserve the identity for future updates and document recovery without disclosing secrets. Account for the Windows deliverable's packaging, license and integrity evidence. Publish a signed update manifest and verify its pinned public identity before trusting Windows payload hashes. Do not describe manifest signing as Authenticode and do not imply Authenticode signing if no certificate exists.
 
 Acceptance: after integrated validation, publish the completed release, independently download its artifacts and verify checksum, package/version and Android signer against the recorded expected values. Confirm the release corresponds to the tested commits and that update installation preserves fork preferences on an authorized test device. Do not publish intermediate incomplete feature releases. Signing configuration required for earlier live testing belongs to that test's stage; final public release belongs to Stage 6.
 
 ### R16 — Post-validation upstream auto-update and task monitoring
 
-Only after successful integrated validation and the signed release gate, use GitHub's upstream detection and trusted candidate checks to integrate Android/core updates in reviewable candidate branches. Keep Android/core version compatibility and fork behavior intact. Failed or unverified candidates must not replace the last good release, and signing secrets must not be exposed to untrusted upstream changes. Once an exact current candidate passes its required trusted checks, the scheduled Codex task must review and merge it rather than leaving the fork stale. Promote core first, refresh and validate the Android candidate against that merged revision, then merge Android and create the next monotonic signed release from the exact merged commit. Independently download and verify the release. Do not turn CI success into a claim of new device validation.
+Only after successful integrated validation and the signed release gate, use GitHub's upstream detection and trusted candidate checks to integrate Android/core updates in reviewable candidate branches. Keep Android/core version compatibility and fork behavior intact. Failed or unverified candidates must not replace the last good release, and signing secrets must not be exposed to untrusted upstream changes. Once an exact current candidate passes its required trusted checks, the scheduled promotion run must review and merge it rather than leaving the fork stale. Promote core first, refresh and validate the Android candidate against that merged revision, then merge Android and create the next signed release from the exact merged commit. Independently download and verify the release. Do not turn CI success into a claim of new device validation.
 
-Use one recurring monitor attached to this existing Codex task, not a new standalone task. Inspect existing automations to avoid duplicates. It must consume GitHub's detection/check results, perform the gated merge/release sequence above, investigate and fix bounded pipeline/regression failures, verify corrections, and remain attached through independent release verification. Stay quiet while healthy with no new candidate. Notify on a completed release, a genuine blocker or required user action. Do not weaken acceptance criteria, rotate signing identity, bypass security gates or perform device changes automatically. Record the automation identity and chosen cadence.
+One scheduled run does this work. It stays quiet while there is nothing new, fixes bounded pipeline failures itself, and reports a completed release, a genuine blocker or a decision for the owner. It never weakens acceptance criteria, rotates the signing identity, bypasses security gates or changes a device.
 
-Acceptance: an end-to-end upstream rehearsal demonstrates detection, exact-head validation, dependency-ordered core and Android promotion, signed release publication, independent artifact verification, failure containment and recoverability. The task-attached monitor is verified with that scope. Unresolved failures cannot be hidden by leaving passing candidates parked, disabling tests or publishing an unverified build.
+Acceptance: an end-to-end upstream rehearsal demonstrates detection, exact-head validation, dependency-ordered core and Android promotion, signed release publication, independent artifact verification, failure containment and recoverability. Unresolved failures cannot be hidden by leaving passing candidates parked, disabling tests or publishing an unverified build.
 
 ### R17 — TailDNS product identity
 
@@ -286,7 +230,7 @@ Acceptance: a focused state-matrix regression fails before and passes after the 
 
 ### R20 — Updater-compatible fork subversion
 
-Preserve the upstream-derived numeric `VERSION_SHORT` exactly and identify each TailDNS build with a positive, monotonically increasing numeric build component: Android `versionName=<VERSION_SHORT>+<sequence>` and GitHub tag `v<VERSION_SHORT>+<sequence>`. Do not manufacture a higher Tailscale major, minor or patch value. Keep TailDNS branding in the independent package/application identity, repository, release title, documentation and artifact names rather than in a non-standard version qualifier.
+Preserve the upstream-derived numeric `VERSION_SHORT` exactly and identify each TailDNS build with a positive numeric release count that restarts at 1 whenever `VERSION_SHORT` changes: Android `versionName=<VERSION_SHORT>+<sequence>` and GitHub tag `v<VERSION_SHORT>+<sequence>`. Do not manufacture a higher Tailscale major, minor or patch value. Keep TailDNS branding in the independent package/application identity, repository, release title, documentation and artifact names rather than in a non-standard version qualifier.
 
 The release contract must reject zero, non-numeric and malformed sequences, preserve the Go runtime's upstream-compatible `VERSION_LONG`, keep Android `versionCode` monotonic, accept both legacy `-taildns.N` and corrected `+N` releases when locating the previous published version-code evidence, and prove that two successive corrected releases are comparable by ObtainX 2.10.00 and current Obtainium standard-version rules. Do not overwrite or delete immutable legacy releases.
 
@@ -294,136 +238,9 @@ An updater that has already stored a legacy TailDNS release as a pseudo version 
 
 Acceptance: the focused version contract reproduces the legacy incompatibility and passes the corrected current-to-next comparison; trusted validation and tag-bound signing succeed; the public release is independently verified against checksum, package, version, signer and provenance; and Thor receives only that public APK in place with its state retained and public plus MagicDNS resolution working. The release and evidence documents identify the one-time migration boundary and the automatic behavior of later corrected releases.
 
-### R21 — Transactional Windows in-place upgrade
+### R21 and R22 — Windows upgrade and updates
 
-Provide a supported Windows AMD64 upgrade that attaches the TailDNS daemon and
-resolver CLI to the already-installed `Tailscale` Windows service rather than
-creating a second daemon, profile or machine. Reuse the existing default named
-pipe and `%ProgramData%\Tailscale` state so the machine login, node identity,
-tailnet IPs and Tailnet Lock signing key remain unchanged. Do not copy, export,
-log or recreate private state. The required driver and official installation
-may remain as migration plumbing; do not remove the official MSI or GUI before
-the TailDNS tray client and current matching daemon/CLI are running and verified.
-
-Keep the existing service image path byte-for-byte unchanged. After verifying
-release checksums, service identity, state presence and administrator context,
-stop the service and atomically replace its installed `tailscaled.exe` and
-`tailscale.exe` with the mutually matching current TailDNS build. Keep the
-Wintun runtime and `%ProgramData%\Tailscale` state untouched. Install the
-independently branded tray client and resolver companion beside them. Before
-activation, retain exact hash-verified copies of both original binaries in a
-narrowly owned recovery directory and record all original/replacement hashes,
-the unchanged service path and prior auto-update preferences in a non-secret
-deployment manifest. Disable official automatic application of updates until
-R22 is verified so it cannot silently replace only part of the compatible set.
-A failed activation or verification must restore both exact original binaries
-and updater preferences while leaving the service path unchanged. Deliberate
-rollback has the same contract and must not delete machine state.
-
-After activation, verify the same node ID, tailnet addresses, running backend,
-Tailnet Lock enabled state and local trusted signing key. Apply the explicitly
-supplied Windows Control D HTTPS endpoint through the authenticated TailDNS
-LocalAPI, then verify configured/applied status, a public lookup and MagicDNS.
-Treat the Windows hosts-file projection as an optional single-label lookup
-optimization, not a prerequisite for the VPN or DNS engine. If the existing
-hosts file is explicitly read-only, preserve its contents and attributes,
-skip that optional projection with a diagnostic log, and continue applying the
-NRPT/interface DNS configuration. Do not clear the attribute, replace the file
-or let the optional write force the backend to `NoState`. A writable hosts file
-must retain the upstream update behavior, and non-read-only write failures must
-remain visible failures rather than being silently ignored.
-
-The tray client must cover connect/disconnect, login and profile switching,
-current device/address access, exit-node selection and LAN access, route and DNS
-acceptance, incoming-connection shielding, unattended mode, TailDNS resolver
-configuration/status, update preference, version/about information, access to
-the admin and detailed settings surfaces, and explicit Exit. A persistent IPN
-bus watch owns the interactive backend connection. Startup is per interactive
-logon and single-instance per session. A small same-binary supervisor may
-restart an abnormally terminated tray child, but an explicit Exit must terminate
-both processes. Do not use periodic polling or arbitrary sleeps for lifecycle
-or service synchronization. The Windows tray must use the preserved official
-client's actual multi-resolution connected, disconnected, exit-node-online and
-exit-node-offline icon groups with recorded source hash and resource IDs rather
-than visually approximating those states. A generated icon is permitted only
-for a transient state for which that official binary contains no corresponding
-grouped resource.
-
-The release archive must include the tray client, installer, rollback/status path and an
-automated contract covering fail-closed preconditions, state preservation,
-rollback metadata, checksum enforcement and release packaging. Windows
-executables remain truthfully documented as unsigned unless Authenticode
-signing is added.
-
-Acceptance: a test-first deployment contract fails before and passes after the
-installer implementation; trusted validation and tag-bound release workflows
-package the exact reviewed installer and binaries; independently downloaded
-assets match their checksums and provenance; and Beacon performs an in-place
-upgrade from the existing official service with no login or new machine entry.
-The pre/post node ID, addresses and trusted Tailnet Lock signing key match,
-official auto-update no longer applies updates, the supplied resolver is
-configured and applied, public plus MagicDNS lookups pass, and the documented
-rollback remains available. On Beacon's read-only hosts file, repeated daemon
-and TailDNS tray reconnect verification must keep the backend `Running`, preserve the
-file's hash and read-only attribute, and pass public plus fully qualified
-MagicDNS lookups. Publish a Windows release identified as
-`windows-v<upstream-version>+<sequence>` without increasing the upstream
-Tailscale version component. The daemon, CLI and tray client keep
-`VERSION_SHORT=<upstream-version>`; TailDNS sequence metadata is recorded
-separately and in the release manifest rather than presented as a newer
-official Tailscale version.
-
-### R22 — Fork-aware Windows auto-update and upstream promotion
-
-The TailDNS tray client's **Automatically install updates** preference is the
-single user control. A TailDNS daemon must never use it to install an
-official-only MSI over a fork deployment. When the TailDNS update provider is
-present and verified, the existing `AutoUpdate.Apply` preference controls that
-provider. Until then it remains false. Do not implement this as a blind base-URL
-substitution: the upstream Windows updater expects Tailscale-specific latest
-metadata, official MSI filenames/version grammar and Tailscale Authenticode.
-
-Publish a small signed update manifest from the public TailDNS project. It must
-identify the exact upstream version, positive TailDNS sequence, Windows
-architecture, source revisions, installer asset URL, payload size and SHA-256,
-minimum supported installed state, and signing-key identity. The client embeds
-only the verification public key and project endpoint. The private manifest key
-exists only in protected GitHub release secrets. Reject unsigned, malformed,
-replayed, lower-sequence, wrong-architecture, wrong-upstream-base or
-hash-mismatched updates without changing the installation. Logs and diagnostics
-must not expose private state or resolver identifiers.
-
-For another TailDNS sequence on the same upstream base, invoke the verified
-transactional installer directly. For a newer upstream base, update only when a
-matching TailDNS release is available. The update transaction replaces daemon,
-CLI and TailDNS tray client as one verified set. It preserves the installed
-driver when the new core declares it compatible; only an explicit driver
-requirement may stage the corresponding official package after verifying its
-version and Tailscale Authenticode. It must not reinstall the proprietary GUI as
-a version-lock dependency. The bootstrapper must remain outside binaries being replaced,
-preserve `%ProgramData%\Tailscale`, node identity, addresses and Tailnet Lock
-material, and restore the last verified complete set if overlay activation fails.
-Never leave a mixed daemon/CLI/tray version set classified as successful.
-
-GitHub remains responsible for upstream discovery and trusted candidate checks.
-The existing task-attached monitor must consume those results, promote core
-first, refresh and promote Android/Windows candidates, create the next signed
-platform releases, independently verify public artifacts and repair bounded
-failures. A passing candidate is merged and released rather than merely
-reported. The monitor stays quiet when current and healthy, and notifies only
-on a completed release, genuine blocker or required user action. Device changes
-are never automatic.
-
-Acceptance: test-first contracts cover manifest signature and schema validation,
-version/sequence ordering, same-base update, official-base transition, mixed-set
-rejection, interrupted activation rollback and updater-preference mapping. A
-GitHub rehearsal publishes a signed candidate manifest and independently verifies
-it. Beacon then updates between two TailDNS Windows sequences with automatic
-updates enabled while retaining the TailDNS tray connection, service path,
-machine identity, Tailnet Lock signer, resolver configuration, public DNS and
-MagicDNS. A rehearsed upstream-base transition verifies the official MSI before
-overlay and proves failure containment. The task-attached monitor performs the
-dependency-ordered promotion/release path and records its automation identity.
+These two requirements are in [WINDOWS-UPGRADE-SPECIFICATION.md](WINDOWS-UPGRADE-SPECIFICATION.md).
 
 ### R23 — Preserve local DNS during upstream DNS screen migration
 
@@ -458,10 +275,11 @@ exact GitHub candidate passes Kotlin formatting, Android/core and Windows
 checks before normal merge and independently verified signed release. CI does
 not satisfy outstanding real-device acceptance.
 
-## 4. Evidence record and completion rule
+## 4. Verification
 
-For each requirement record: implementation commit(s), exact core/Android revision, test command and outcome, platform/OS/target SDK, configuration generation, real-boundary evidence where required, and redacted failure/restoration observations. Record unsupported environments explicitly. A compatibility claim must name the actual tested matrix rather than imply every OEM works.
+Requirements are verified by the trusted candidate checks, the release workflow and an independent check of the published files; behavior that depends on a real device is verified on one before it is claimed. Name what was tested instead of implying that every device works.
 
-For each blocker record the requirement, concrete cause, internal/external ownership, resolving condition and dependent work. A deferral is valid only when assigned to a named later stage without weakening the current stage's acceptance criteria. All required blockers and deferrals must be resolved before overall completion.
+Known untested on a real device:
 
-The final evidence set is indexed by [FINAL-RECONCILIATION.md](FINAL-RECONCILIATION.md), [RELEASE-VALIDATION.md](RELEASE-VALIDATION.md) and [UPSTREAM-UPDATES.md](UPSTREAM-UPDATES.md). It includes exact source revisions and GitHub runs, independently verified release artifacts, Guard-disabled Thor workflows, isolated Windows integration, real upstream candidate rehearsals, and the verified task-attached monitor. The unavailable environments and prohibited device-input action remain explicitly untested rather than being inferred from the passing evidence.
+- IPv6-only, captive-portal and cellular-handover networks.
+- A private split-DNS zone on Android; routing is covered by the focused suites and by a real query on Windows.

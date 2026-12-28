@@ -6,6 +6,7 @@ package com.tailscale.ipn.ui.view
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +46,7 @@ import com.tailscale.ipn.ui.components.ListItemText
 import com.tailscale.ipn.ui.dataSource.LoginActionsDataSource
 import com.tailscale.ipn.ui.dataSource.UserSwitcherDataSource
 import com.tailscale.ipn.ui.model.IpnLocal
+import com.tailscale.ipn.ui.model.ProfileID
 import com.tailscale.ipn.ui.model.Tailcfg
 import com.tailscale.ipn.ui.theme.AppTheme
 import com.tailscale.ipn.ui.util.AndroidTVUtil
@@ -69,6 +71,7 @@ fun UserSwitcherView(
 
   val users by userSwitcherViewModel.loginProfiles.collectAsStateWithLifecycle()
   val currentUser by userSwitcherViewModel.loggedInUser.collectAsStateWithLifecycle()
+  val currentUserKnown by userSwitcherViewModel.currentProfileKnown.collectAsStateWithLifecycle()
   val netmapState by userSwitcherViewModel.netmap.collectAsStateWithLifecycle()
   val showErrorDialog by userSwitcherViewModel.errorDialog.collectAsStateWithLifecycle()
 
@@ -77,6 +80,7 @@ fun UserSwitcherView(
   val isOwner = netmapState?.hasCap(capabilityIsOwner) == true
 
   var menuExpanded by remember { mutableStateOf(false) }
+  var menuForProfileId by remember { mutableStateOf<ProfileID?>(null) }
 
   // When switch is invoked, this stores the ID of the user we're trying to switch to
   // so we can decorate it with a spinner.  The actual logged in user will not change
@@ -92,17 +96,28 @@ fun UserSwitcherView(
               showErrorDialog = showErrorDialog,
               users = users.orEmpty(),
               currentUser = currentUser,
+              currentUserKnown = currentUserKnown,
               nextUserId = nextUserId,
+              menuForProfileId = menuForProfileId,
           ),
       toggleHeaderMenu = { menuExpanded = it },
+      setProfileMenu = { menuForProfileId = it },
       switchProfile = { profile ->
         nextUserId = profile.ID
         userSwitcherViewModel.switchProfile(profile) { result ->
           if (result.isFailure) {
-            userSwitcherViewModel.showErrorDialog(ErrorDialogType.LOGOUT_FAILED)
+            userSwitcherViewModel.showErrorDialog(ErrorDialogType.SWITCH_USER_FAILED)
             nextUserId = null
           } else {
             userSwitcherNav.onNavigateHome()
+          }
+        }
+      },
+      removeProfile = { profile ->
+        menuForProfileId = null
+        userSwitcherViewModel.deleteProfile(profile) { result ->
+          result.onFailure {
+            userSwitcherViewModel.showErrorDialog(ErrorDialogType.REMOVE_PROFILE_FAILED)
           }
         }
       },
@@ -149,7 +164,7 @@ fun UserSwitcherView(
                     Intent(Intent.ACTION_VIEW, "https://tailscale.com/contact/support".toUri())
                 context.startActivity(intent)
                 showDeleteDialog = false
-              }
+              },
           ) {
             Text(text = stringResource(R.string.contact_support))
           }
@@ -186,6 +201,22 @@ private fun FusMenu(
 }
 
 @Composable
+private fun AccountMenu(
+    onDismiss: () -> Unit,
+    onRemoveAccount: () -> Unit,
+) {
+  DropdownMenu(
+      expanded = true,
+      onDismissRequest = onDismiss,
+  ) {
+    DropdownMenuItem(
+        text = stringResource(R.string.remove_account_from_device),
+        onClick = onRemoveAccount,
+    )
+  }
+}
+
+@Composable
 private fun OwnerDeleteDialogText() {
   val part1 = stringResource(R.string.request_deletion_owner_part1)
   val part2a = stringResource(R.string.request_deletion_owner_part2a)
@@ -215,14 +246,18 @@ private data class UserSwitcherUIState(
     val showErrorDialog: ErrorDialogType?,
     val users: List<IpnLocal.LoginProfile>,
     val currentUser: IpnLocal.LoginProfile?,
+    val currentUserKnown: Boolean,
     val nextUserId: String?,
+    val menuForProfileId: ProfileID?,
 )
 
 @Composable
 private fun UserSwitcherScreen(
     state: UserSwitcherUIState,
     toggleHeaderMenu: (Boolean) -> Unit,
+    setProfileMenu: (ProfileID?) -> Unit,
     switchProfile: (IpnLocal.LoginProfile) -> Unit,
+    removeProfile: (IpnLocal.LoginProfile) -> Unit,
     addProfile: () -> Unit,
     logout: () -> Unit,
     login: () -> Unit,
@@ -257,25 +292,37 @@ private fun UserSwitcherScreen(
               }
             },
         )
-      }
+      },
   ) { innerPadding ->
     Column(
         modifier = Modifier.padding(innerPadding).fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       LazyColumn {
-        itemsWithDividers(state.users) { user ->
-          if (user.ID == state.currentUser?.ID) {
-            UserView(profile = user, isTv = isTv, actionState = UserActionState.CURRENT)
-          } else {
-            val state =
-                if (user.ID == state.nextUserId) UserActionState.SWITCHING else UserActionState.NONE
+        itemsWithDividers(state.users, key = { it.ID }) { user ->
+          val isCurrent = user.ID == state.currentUser?.ID
+          val actionState =
+              when {
+                isCurrent -> UserActionState.CURRENT
+                user.ID == state.nextUserId -> UserActionState.SWITCHING
+                else -> UserActionState.NONE
+              }
+
+          Box {
             UserView(
                 profile = user,
                 isTv = isTv,
-                actionState = state,
-                onClick = { switchProfile(user) },
+                actionState = actionState,
+                onClick =
+                    if (isCurrent || !state.currentUserKnown) null else ({ switchProfile(user) }),
+                onLongClick = { setProfileMenu(user.ID) },
             )
+            if (state.menuForProfileId == user.ID) {
+              AccountMenu(
+                  onDismiss = { setProfileMenu(null) },
+                  onRemoveAccount = { removeProfile(user) },
+              )
+            }
           }
         }
 
@@ -346,10 +393,14 @@ private fun UserSwitcherViewPreview() {
                 showErrorDialog = null,
                 users = listOf(user1, user2),
                 currentUser = user1,
+                currentUserKnown = true,
                 nextUserId = "1",
+                menuForProfileId = null,
             ),
         toggleHeaderMenu = {},
+        setProfileMenu = {},
         switchProfile = {},
+        removeProfile = {},
         addProfile = {},
         logout = {},
         login = {},
