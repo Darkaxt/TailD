@@ -26,7 +26,7 @@ function Test-TailDnsPayload {
     if ($versionShort -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
         throw 'VERSION_SHORT is missing or malformed.'
     }
-    if ($version -notmatch ('^' + [regex]::Escape($versionShort) + '\+([1-9][0-9]*)$')) {
+    if ($version -notmatch ('^' + [regex]::Escape($versionShort) + '\.([1-9][0-9]*)$')) {
         throw 'TAILDNS_VERSION must append only a positive numeric build to VERSION_SHORT.'
     }
     $sequence = [int64]$Matches[1]

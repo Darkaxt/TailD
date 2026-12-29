@@ -56,4 +56,4 @@ for line in "${lines[@]}"; do
     *) printf '%s\n' "$line" ;;
   esac
 done
-printf 'TAILDNS_VERSION_NAME="%s+%s"\n' "$base_version" "$sequence"
+printf 'TAILDNS_VERSION_NAME="%s.%s"\n' "$base_version" "$sequence"

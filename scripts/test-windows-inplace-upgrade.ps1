@@ -35,7 +35,7 @@ try {
     foreach ($name in 'taildns.exe', 'taildnsd.exe', 'tailscale.exe') {
         [System.IO.File]::WriteAllText((Join-Path $payload $name), "fixture-$name")
     }
-    [System.IO.File]::WriteAllText((Join-Path $payload 'TAILDNS-VERSION.txt'), "VERSION_SHORT=1.103.312`nTAILDNS_VERSION=1.103.312+10`n")
+    [System.IO.File]::WriteAllText((Join-Path $payload 'TAILDNS-VERSION.txt'), "VERSION_SHORT=1.103.312`nTAILDNS_VERSION=1.103.312.10`n")
     $sumLines = foreach ($name in 'taildns.exe', 'taildnsd.exe', 'tailscale.exe') {
         $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $payload $name)).Hash.ToLowerInvariant()
         "$hash  $name"
@@ -43,7 +43,7 @@ try {
     [System.IO.File]::WriteAllLines((Join-Path $payload 'SHA256SUMS'), $sumLines)
 
     $verified = Test-TailDnsPayload -PayloadDirectory $payload
-    Assert-True ($verified.Version -eq '1.103.312+10') 'Payload version was not parsed exactly.'
+    Assert-True ($verified.Version -eq '1.103.312.10') 'Payload version was not parsed exactly.'
     Assert-True ($verified.Files.Count -eq 3) 'Payload verification did not cover all three executables.'
 
     [System.IO.File]::AppendAllText((Join-Path $payload 'taildnsd.exe'), 'tampered')
@@ -51,9 +51,13 @@ try {
 
     [System.IO.File]::WriteAllText((Join-Path $payload 'taildnsd.exe'), 'fixture-taildnsd.exe')
     Assert-Throws {
-        [System.IO.File]::WriteAllText((Join-Path $payload 'TAILDNS-VERSION.txt'), "VERSION_SHORT=1.103.312`nTAILDNS_VERSION=1.103.313+8`n")
+        [System.IO.File]::WriteAllText((Join-Path $payload 'TAILDNS-VERSION.txt'), "VERSION_SHORT=1.103.312`nTAILDNS_VERSION=1.103.313.8`n")
         Test-TailDnsPayload -PayloadDirectory $payload
     } 'A manufactured upstream patch version was accepted.'
+    foreach ($invalid in '1.103.312', '1.103.312.0', '1.103.312+10') {
+        [System.IO.File]::WriteAllText((Join-Path $payload 'TAILDNS-VERSION.txt'), "VERSION_SHORT=1.103.312`nTAILDNS_VERSION=$invalid`n")
+        Assert-Throws { Test-TailDnsPayload -PayloadDirectory $payload } "Malformed payload version $invalid was accepted."
+    }
 
     $before = [pscustomobject]@{
         NodeID = 'node-1'
