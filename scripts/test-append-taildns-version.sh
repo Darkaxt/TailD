@@ -166,7 +166,9 @@ expect_order_accept v1.103.312.1 none v1.103.312 v1.103.312.0 windows-v1.107.0+9
 expect_order_accept v1.103.312.91 v1.103.312+90 "${old_tags[@]}"
 expect_order_accept v1.103.312.91 v1.103.312+90 v1.103.312.91 "${old_tags[@]}"
 expect_order_accept v1.103.312.100 v1.103.312.99 v1.103.312.99 "${old_tags[@]}"
+expect_order_accept v1.103.312.101 v1.103.312.100 v1.103.312.99 v1.103.312.100 "${old_tags[@]}"
 expect_order_accept v1.103.312.1000 v1.103.312.999 v1.103.312.256 v1.103.312.999
+expect_order_accept v1.103.312.1001 v1.103.312.1000 v1.103.312.999 v1.103.312.1000
 expect_order_accept v1.104.0.1 v1.103.312.96 v1.103.312.96 "${old_tags[@]}"
 
 expect_order_refuse v1.103.312.19 v1.103.312+90 "${old_tags[@]}"
