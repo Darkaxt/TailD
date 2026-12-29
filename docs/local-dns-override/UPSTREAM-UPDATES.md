@@ -61,7 +61,7 @@ automatic device mutation or a release.
 ## Release order
 
 Merge the checked core candidate, publish and independently verify
-`windows-v<VERSION_SHORT>+N` from that exact core commit, then refresh and merge
+`windows-v<VERSION_SHORT>.N` from that exact core commit, then refresh and merge
 the Android candidate and publish and verify `v<VERSION_SHORT>.N`. A failure
 leaves the last verified releases in place. The scheduled run never installs
 anything on a device, rotates the signer or changes a tailnet registration.
