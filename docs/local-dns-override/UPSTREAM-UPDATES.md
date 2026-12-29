@@ -26,7 +26,7 @@ because it merged or compiled.
    signing identity and publication permission. The monitor independently
    downloads and verifies the release; it never controls a device. The release
    keeps upstream `VERSION_SHORT` unchanged and appends only the numeric TailDNS
-   release count as `+N`. The count restarts at 1 whenever `VERSION_SHORT`
+   release count as `.N`. The count restarts at 1 whenever `VERSION_SHORT`
    changes; only the Android version code always rises.
 
 The core schedule is 02:17 UTC daily and the Android schedule is 04:17 UTC
@@ -61,7 +61,7 @@ automatic device mutation or a release.
 ## Release order
 
 Merge the checked core candidate, publish and independently verify
-`windows-v<VERSION_SHORT>+N` from that exact core commit, then refresh and merge
-the Android candidate and publish and verify `v<VERSION_SHORT>+N`. A failure
+`windows-v<VERSION_SHORT>.N` from that exact core commit, then refresh and merge
+the Android candidate and publish and verify `v<VERSION_SHORT>.N`. A failure
 leaves the last verified releases in place. The scheduled run never installs
 anything on a device, rotates the signer or changes a tailnet registration.

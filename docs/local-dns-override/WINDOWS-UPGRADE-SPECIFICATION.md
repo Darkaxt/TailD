@@ -75,7 +75,7 @@ rollback remains available. On the Windows PC's read-only hosts file, repeated d
 and TailDNS tray reconnect verification must keep the backend `Running`, preserve the
 file's hash and read-only attribute, and pass public plus fully qualified
 MagicDNS lookups. Publish a Windows release identified as
-`windows-v<upstream-version>+<sequence>` without increasing the upstream
+`windows-v<upstream-version>.<sequence>` without increasing the upstream
 Tailscale version component. The daemon, CLI and tray client keep
 `VERSION_SHORT=<upstream-version>`; TailDNS sequence metadata is recorded
 separately and in the release manifest rather than presented as a newer

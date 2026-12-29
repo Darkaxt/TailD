@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_sequence:
-        description: Optional TailDNS release sequence to validate without publishing
+        description: Optional TailDNS release number (the last part of 1.103.312.91) to validate without publishing
         required: false
         type: string
       profileable:
