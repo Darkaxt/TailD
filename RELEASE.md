@@ -8,9 +8,11 @@ release notes, and change this file in place when a step or trap changes.
 
 | Step | Repository | Upstream | Release tag |
 | --- | --- | --- | --- |
-| Core (also the TailDNS Windows client) | `Darkaxt/tailscale` | `tailscale/tailscale` | `windows-v<base>+N` |
-| TailDNS (Tailscale with custom DNS) | `Darkaxt/TailDNS` | `tailscale/tailscale-android` | `v<base>+N` |
+| Core (also the TailDNS Windows client) | `Darkaxt/tailscale` | `tailscale/tailscale` | `windows-v<base>.N` |
+| TailDNS (Tailscale with custom DNS) | `Darkaxt/TailDNS` | `tailscale/tailscale-android` | `v<base>.N` |
 | TailD Android (the full product) | `Darkaxt/TailD` | TailDNS, by inheritance | `v<base>.N` |
+
+Releases up to `windows-v1.107.0+91` and `v1.103.312+90` used `+N`.
 
 - Fixes to shared behaviour land in TailDNS or core and are inherited; they are not patched only here.
 - TailD for Windows was retired on 2026-12-15 and its source removed. The Windows client is
@@ -29,7 +31,7 @@ release notes, and change this file in place when a step or trap changes.
 - Changed behaviour is audited before it is released. Audit the source, then build once.
 - Release only when the payload changes. Badge, documentation, CI, policy, `flake.nix`, k8s and
   Windows-only changes give the Android app the same payload, so merge them and let the next real
-  release state the skipped range (`+A -> +N`). Decide by checking whether `libtailscale` imports
+  release state the skipped range (`A -> N`). Decide by checking whether `libtailscale` imports
   the changed package and whether its build tags apply to Android.
 - Keep these through every merge: local DNS and captive-portal handling, `NetworkChangeCallback`
   `meteredFallbackDelay`, `taild/IdlePause.kt`, `taild/UpdateReconnect.kt`, and remote log upload
