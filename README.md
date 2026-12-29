@@ -4,7 +4,7 @@ TailDNS is an independent community fork of [tailscale/tailscale-android](https:
 
 ## Fork status
 
-TailDNS is Tailscale with one addition: each device can choose its own DNS-over-HTTPS resolver. The [latest Android release](https://github.com/Darkaxt/TailDNS/releases/latest) and the [Windows releases](https://github.com/Darkaxt/tailscale/releases) keep the upstream version and add a fork count as `+N`. Upstream changes are proposed, checked and audited before they are released.
+TailDNS is Tailscale with one addition: each device can choose its own DNS-over-HTTPS resolver. The [latest Android release](https://github.com/Darkaxt/TailDNS/releases/latest) and the [Windows releases](https://github.com/Darkaxt/tailscale/releases) keep the upstream version and add our own release number as a fourth part, for example `1.103.312.91`. Upstream changes are proposed, checked and audited before they are released.
 
 TailDNS is the product identity. Upstream technical identifiers such as the `com.tailscale.ipn` source namespace, `tailscale.com` Go module, Tailscale service/API URLs, protocol feature names, and original license/copyright/trademark notices remain where required for compatibility, truthful attribution, and maintainable upstream merges; they do not identify the installed app or published release as an official Tailscale product.
 
