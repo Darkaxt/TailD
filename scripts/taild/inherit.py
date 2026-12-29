@@ -110,6 +110,13 @@ REVIEWED_RECONCILIATIONS = {
             '7e6ee8bab852c6f7ee782a005f785286368bc53c',
             '95b32762e86c9368a4770a7f5354d316c2c7563a'),
     },
+    # TailDNS describes its four-part version form in README.md; TailD keeps its own README.
+    'e3a563ee18302c429575d6749b152a39be40a6cd': {
+        'README.md': (
+            '95b32762e86c9368a4770a7f5354d316c2c7563a',
+            '7e6ee8bab852c6f7ee782a005f785286368bc53c',
+            '44d941c17e36fa9492347485847177732e2f18e8'),
+    },
 }
 
 DEPENDENCIES_UPSTREAM = '65f924c48a8181d8bb753b1ef9790349b3b30130'
