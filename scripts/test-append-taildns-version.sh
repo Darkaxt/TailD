@@ -105,28 +105,79 @@ if ! grep -Fq -- "- 'v[0-9]+.[0-9]+.[0-9]+.[0-9]+'" .github/workflows/fork-relea
   exit 1
 fi
 
-previous_lookup="$(grep -F 'previous_tag="$(gh release list ' .github/workflows/fork-release.yml)"
-expect_previous() {
-  local expected="$1" GITHUB_REPOSITORY=Darkaxt/TailDNS previous_tag
-  shift
-  local tags=("$@")
-  gh() { [[ "${#tags[@]}" -eq 0 ]] || printf '%s\n' "${tags[@]}"; }
-  eval "$previous_lookup"
-  unset -f gh
-  echo "previous of [$*]: ${previous_tag:-none}"
-  if [[ "$previous_tag" != "$expected" ]]; then
-    echo "Expected predecessor ${expected:-none}, got ${previous_tag:-none}" >&2
+release_order_block="$(sed -n '/published_tags="$(gh release list /,/mkdir previous/{/mkdir previous/d; p}' .github/workflows/fork-release.yml)"
+if ! grep -Fq 'release_order_ok=' <<< "$release_order_block"; then
+  echo 'Release workflow does not enforce release tag order.' >&2
+  exit 1
+fi
+run_release_order() {
+  local GITHUB_REPOSITORY=Darkaxt/TailDNS GITHUB_REF_NAME="$1"
+  local gh_mode="$2"
+  shift 2
+  GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REF_NAME="$GITHUB_REF_NAME" GH_MODE="$gh_mode" \
+    RELEASE_ORDER_BLOCK="$release_order_block" \
+    bash -euo pipefail -c '
+      tags=("$@")
+      gh() {
+        if [[ "$GH_MODE" == "fail" ]]; then
+          echo "gh: simulated API failure" >&2
+          return 1
+        fi
+        [[ "${#tags[@]}" -eq 0 ]] || printf "%s\n" "${tags[@]}"
+      }
+      eval "$RELEASE_ORDER_BLOCK
+fi"
+      printf "previous=%s\n" "${previous_tag:-none}"
+    ' _ "$@"
+}
+expect_order_accept() {
+  local tag="$1" expected_prev="$2"
+  shift 2
+  local out
+  if ! out="$(run_release_order "$tag" ok "$@" 2>&1)"; then
+    echo "Release order unexpectedly refused $tag against [$*]: $out" >&2
+    exit 1
+  fi
+  local got_prev="${out##*previous=}"
+  echo "accept $tag (previous ${got_prev}): ok"
+  if [[ "$got_prev" != "$expected_prev" ]]; then
+    echo "Expected predecessor $expected_prev for $tag, got $got_prev" >&2
     exit 1
   fi
 }
+expect_order_refuse() {
+  local tag="$1" expected_prev="$2"
+  shift 2
+  local out
+  if out="$(run_release_order "$tag" ok "$@" 2>&1)"; then
+    echo "Release order unexpectedly accepted $tag against [$*]: $out" >&2
+    exit 1
+  fi
+  if [[ "$out" != *"$tag"* || "$out" != *"$expected_prev"* ]]; then
+    echo "Refusal message must name both $tag and $expected_prev, got: $out" >&2
+    exit 1
+  fi
+  echo "refuse $tag (against $expected_prev): $out"
+}
+
 old_tags=(v1.103.312+90 v1.103.312+89 v1.103.312+9 v1.103.312-taildns.6)
-expect_previous ''
-expect_previous '' v1.103.312 v1.103.312.0 windows-v1.107.0+91
-expect_previous v1.103.312+90 "${old_tags[@]}"
-expect_previous v1.103.312.91 v1.103.312.91 "${old_tags[@]}"
-expect_previous v1.103.312.100 v1.103.312.99 v1.103.312.100 "${old_tags[@]}"
-expect_previous v1.103.312.1000 v1.103.312.256 v1.103.312.1000 v1.103.312.999
-expect_previous v1.104.0.1 v1.103.312.95 v1.104.0.1 "${old_tags[@]}"
+expect_order_accept v1.103.312.1 none
+expect_order_accept v1.103.312.1 none v1.103.312 v1.103.312.0 windows-v1.107.0+91
+expect_order_accept v1.103.312.91 v1.103.312+90 "${old_tags[@]}"
+expect_order_accept v1.103.312.91 v1.103.312+90 v1.103.312.91 "${old_tags[@]}"
+expect_order_accept v1.103.312.100 v1.103.312.99 v1.103.312.99 "${old_tags[@]}"
+expect_order_accept v1.103.312.1000 v1.103.312.999 v1.103.312.256 v1.103.312.999
+expect_order_accept v1.104.0.1 v1.103.312.96 v1.103.312.96 "${old_tags[@]}"
+
+expect_order_refuse v1.103.312.19 v1.103.312+90 "${old_tags[@]}"
+expect_order_refuse v1.103.312.90 v1.103.312+90 "${old_tags[@]}"
+expect_order_refuse v1.103.312.96 v1.104.0.1 v1.104.0.1 v1.103.312.95 "${old_tags[@]}"
+
+if run_release_order v1.103.312.91 fail "${old_tags[@]}" >/dev/null 2>&1; then
+  echo 'Release order check did not fail when gh release list failed.' >&2
+  exit 1
+fi
+echo 'gh release list failure: refused'
 
 if ! grep -Fq '[[ "$VERSION_LONG" =~ ^[0-9]+\.[0-9]+\.[0-9]+-t[0-9a-f]{6,}-g[0-9a-f]{6,}$ ]]' .github/workflows/fork-release.yml; then
   echo 'Release workflow does not reject a malformed Go runtime version.' >&2

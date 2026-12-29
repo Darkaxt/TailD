@@ -153,8 +153,14 @@ jobs:
           test -n "$expected_code"
           test -n "$expected_name"
           # Highest published version by number; the forms before 1.103.312.91 still count.
-          previous_tag="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft --jq '.[] | select(.isDraft == false) | .tagName' | sed -nE 's/^v([0-9]+\.[0-9]+\.[0-9]+)(-taildns\.|\+|\.)([1-9][0-9]*)$/\1.\3 &/p' | sort -t. -k1,1n -k2,2n -k3,3n -k4,4n | tail -n 1 | cut -d ' ' -f 2)"
+          published_tags="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft --jq '.[] | select(.isDraft == false) | .tagName')"
+          previous_tag="$(printf '%s\n' "$published_tags" | awk -v self="$GITHUB_REF_NAME" '$0 != self' | sed -nE 's/^v([0-9]+\.[0-9]+\.[0-9]+)(-taildns\.|\+|\.)([1-9][0-9]*)$/\1.\3 &/p' | sort -t. -k1,1n -k2,2n -k3,3n -k4,4n | tail -n 1 | cut -d ' ' -f 2)"
           if [[ -n "$previous_tag" ]]; then
+            release_order_ok="$(printf '%s\n%s\n' "$previous_tag" "$GITHUB_REF_NAME" | sed -nE 's/^v([0-9]+)\.([0-9]+)\.([0-9]+)(-taildns\.|\+|\.)([1-9][0-9]*)$/\1 \2 \3 \5/p' | awk 'NR==1{for(i=1;i<=4;i++)p[i]=$i+0} NR==2{for(i=1;i<=4;i++){c=$i+0; if(c>p[i]){print "ok"; exit} if(c<p[i]){exit}}}')"
+            if [[ "$release_order_ok" != "ok" ]]; then
+              echo "Release tag $GITHUB_REF_NAME must be strictly above highest published release $previous_tag" >&2
+              exit 1
+            fi
             mkdir previous
             gh release download "$previous_tag" --repo "$GITHUB_REPOSITORY" --pattern provenance.txt --dir previous
             previous_code="$(sed -n 's/^Android version code: //p' previous/provenance.txt)"
