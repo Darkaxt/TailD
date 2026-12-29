@@ -49,7 +49,10 @@ Releases up to `windows-v1.107.0+91` and `v1.103.312+90` used `+N`.
    with `dry_run=false` (the default is a dry run). The check run's own `headSha` shows main; confirm
    in its log that it checked out the pull request's head. Merge with a merge commit, create a
    lightweight tag through the API (`gh api repos/<repo>/git/refs`), wait for the Windows release
-   and verify it.
+   and verify it. When a merge touched `client/systray/systray.go`, first build `taildns-ipn` under
+   another name and click its Exit item: the log must say `exiting (reason=quit)` and the supervisor
+   must stop with exit code 42. Upstream's plain `systray.Quit()` there passes every test, but then
+   Exit no longer closes the tray.
 3. **TailDNS.** Dispatch workflow 361728677 with `dry_run=false` (by ID; the core workflow's file name
    does not exist there), wait for the checks, merge, tag and verify the same way. Before the tag,
    rewrite `docs/local-dns-override/RELEASE-NOTES.md` on main for this version: the release page
